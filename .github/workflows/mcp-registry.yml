@@ -1,0 +1,91 @@
+name: MCP Registry
+
+# Validates mcp/server.json, the MCP Registry entry for the Agilis Advertising MCP server,
+# and publishes it to the official MCP Registry when a tag mcp-v<version> is pushed.
+
+on:
+  pull_request:
+    paths:
+      - "mcp/**"
+      - ".github/workflows/mcp-registry.yml"
+  push:
+    tags:
+      - "mcp-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.21
+  MCP_PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Install mcp-publisher
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/$archive"
+          echo "${MCP_PUBLISHER_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Validate server.json
+        run: mcp-publisher validate mcp/server.json
+
+  publish:
+    needs: validate
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mcp-v') && github.repository == 'agilisdating/agilis-ads-api'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag, the version and the branch
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version mcp/server.json)
+          if [ "${GITHUB_REF_NAME}" != "mcp-v${version}" ]; then
+            echo "::error::The tag ${GITHUB_REF_NAME} does not match the version ${version} in mcp/server.json (expected mcp-v${version})."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The tag must point to a commit on main."
+            exit 1
+          fi
+          card=$(curl --fail --silent --show-error --location \
+            --user-agent "agilis-ads-api-mcp-registry/1.0 (+https://github.com/agilisdating/agilis-ads-api)" \
+            https://ads.agilis.dating/.well-known/mcp/server-card.json | jq -r .version)
+          if [ "${card}" != "${version}" ]; then
+            echo "::error::mcp/server.json has version ${version}, but the live server card reports ${card}."
+            exit 1
+          fi
+
+      - name: Install mcp-publisher
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/$archive"
+          echo "${MCP_PUBLISHER_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Sign in to the MCP Registry
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
+        run: mcp-publisher login dns --domain agilis.dating
+
+      - name: Publish
+        run: mcp-publisher publish mcp/server.json
+
+      - name: Sign out
+        if: always()
+        run: mcp-publisher logout || true
