@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dating.agilis/ads",
+  "title": "Agilis Advertising API",
+  "description": "Agilis Advertising MCP: manage local Offers, Events and analytics with Test or Live API keys.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.agilis.dating/business/developers/mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://ads.agilis.dating/api/mcp",
+      "headers": [
+        {
+          "name": "x-api-key",
+          "description": "Your Agilis API key (Test or Live) from the Ad Portal",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
