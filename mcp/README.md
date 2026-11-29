@@ -11,10 +11,18 @@ Setup steps for each client: <https://www.agilis.dating/business/developers/mcp>
 
 ## Version
 
-`version` is the version of the MCP interface: the tools, their inputs and descriptions,
-the permissions, the transport and the sign-in. It rises only when one of those changes,
-and it always matches the version in the server card at
+`version` is the version of the MCP server, and it always matches the version in the server card at
 <https://ads.agilis.dating/.well-known/mcp/server-card.json>.
+
+- **Minor or major** (for example 1.0.0 → 1.1.0, or 2.0.0): only when the server's tools change,
+  such as a tool added, removed or renamed, or a tool's inputs or behaviour changed.
+- **Patch** (for example 1.0.0 → 1.0.1): a wording or link fix to the title, description or links,
+  with the tools unchanged.
+
+Either way the new version is raised in `server.json` here and in the API index (`apis.yml`)
+together, then published with a new `mcp-v<version>` tag (see Releases). The
+[Public facts check](../.github/workflows/consistency.yml) fails while `server.json` and the live
+server card report different versions.
 
 ## Releases
 
