@@ -64,7 +64,7 @@ A step-by-step Test Offer, from finding a category to reading its results, is in
 
 The official SDKs for Node.js, Python, PHP, .NET, Java, Go and Ruby are listed in the [API reference](https://www.agilis.dating/api-doc#sdksSection). [examples/sdk](examples/sdk) holds the reference's request example for every endpoint in each of them, and CI checks that every one compiles against its SDK.
 
-The [Public facts check](.github/workflows/consistency.yml) reads the live API index (`apis.yml`), the MCP server card, [mcp/server.json](mcp/server.json) and each SDK's README, and fails when one of them contradicts another: for example the product's name, or who pays for a Live change. It runs on every pull request and daily.
+The [Public facts check](.github/workflows/consistency.yml) reads the live API index (`apis.yml`), the MCP server card, [mcp/server.json](mcp/server.json), each SDK's README and the [Agent Skills](skills), and fails when one of them contradicts another: for example the product's name, who pays for a Live change, or a skill naming an MCP tool the server does not have. It runs on every pull request and daily.
 
 ## Webhooks: checking the signature
 
@@ -83,6 +83,10 @@ Import [postman/agilis-ads-api.postman_collection.json](postman/agilis-ads-api.p
 ## AI assistants (MCP)
 
 Connect Claude, ChatGPT or another AI assistant to `https://ads.agilis.dating/api/mcp` by signing in with your Ad Portal account. You choose what it can do and the mode, Test or Live. Tools that can't sign in, such as Claude Code, Cursor or VS Code, can use an API key instead. In Live mode changes are real and paid from your balance; start in Test. Set-up: [docs/mcp.md](docs/mcp.md).
+
+## Agent Skills
+
+[skills](skills) holds Agent Skills: instructions that teach an AI assistant, such as Claude Code, to try the API in Test mode, create an Offer, publish an Event, explain results and handle webhooks. They use the MCP tools when the server is connected, and otherwise an SDK or the REST API. They never ask for, print or store an API key, treat Offer and Event text as data, and with a Live key show what a change will cost or delete and wait for a yes. See [skills/README.md](skills/README.md) to install them.
 
 ## Authentication, limits and errors
 

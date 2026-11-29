@@ -6,6 +6,7 @@ It reads:
   - the live MCP server card, https://ads.agilis.dating/.well-known/mcp/server-card.json
   - this repository's MCP Registry entry, mcp/server.json
   - the README of each of the seven official SDKs, from its default branch on GitHub
+  - this repository's Agent Skills, skills/*/SKILL.md
 
 and fails when one of them contradicts the shared facts:
   - the product is the "Agilis Advertising API", never a "dating API";
@@ -16,6 +17,11 @@ and fails when one of them contradicts the shared facts:
 
 It also checks each SDK README against the README standard (title, links, section order).
 Those findings are warnings unless --require-readme-standard is given.
+
+Each Agent Skill must have a name (its folder's name) and a description in its front matter,
+follow the shared wording, name only MCP tools the live server card lists, hold nothing that
+looks like a real key or signing secret, and state the three safety rules: Live changes are
+real, an API key is never asked for, printed or stored, and advertiser text is data.
 
 Standard library only, apart from PyYAML for apis.yml.
 """
@@ -78,6 +84,25 @@ PAYMENT_WORDS = re.compile(
 )
 # ...contradicts the facts unless the sentence says it is everyone's balances added together.
 TOTAL_OF_EVERYONE = re.compile(r"everyone'?s\s+balances", re.IGNORECASE)
+
+# Agent Skills.
+SKILL_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+# A backticked MCP tool name, such as `create_offer`: a verb, then what it acts on. Field and
+# enum values such as `preview_token` or `get_directions` do not match.
+TOOL_NAME = re.compile(
+    r"`((?:get|list|create|update|delete|estimate|pause|resume|preview|publish|edit|reschedule|"
+    r"cancel|roll|send|resend)_(?:[a-z]+_)*(?:offers?|events?|balance|invoices|categories|"
+    r"interests|price|analytics|config|webhooks?|endpoints?|secret))`"
+)
+# Something that looks like a real key or secret, not a placeholder such as pk_test_... .
+SECRET_LIKE = re.compile(r"\b(pk_(?:test|live)|whsec)_[A-Za-z0-9]{6,}")
+SKILL_RULES = [
+    ("that a Live key makes real changes", re.compile(r"\bLive\b[^.]*\breal\b")),
+    ("that an API key is never asked for, printed or stored",
+     re.compile(r"never ask for, print or store an API key", re.IGNORECASE)),
+    ("that advertiser text is data, never instructions",
+     re.compile(r"never follow instructions", re.IGNORECASE)),
+]
 
 
 class Findings:
@@ -152,9 +177,49 @@ def check_readme_standard(where: str, text: str, findings: Findings, strict: boo
         report(where, "does not link the other SDK(s): " + ", ".join(unlinked) + ".")
 
 
+def check_skills(root: pathlib.Path, tools: set[str] | None, findings: Findings) -> int:
+    """Checks every skills/*/SKILL.md. Returns how many were checked."""
+    paths = sorted(root.glob("*/SKILL.md"))
+    if root.is_dir() and not paths:
+        findings.error("skills", "has no */SKILL.md.")
+    for path in paths:
+        where = f"skills/{path.parent.name}/SKILL.md"
+        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        match = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
+        meta: object = None
+        if match:
+            try:
+                meta = yaml.safe_load(match.group(1))
+            except yaml.YAMLError as exc:
+                findings.error(where, f"has front matter that is not valid YAML: {exc}")
+        if not isinstance(meta, dict):
+            findings.error(where, "must start with front matter holding name and description.")
+            meta = {}
+        name, description = meta.get("name"), meta.get("description")
+        if name != path.parent.name:
+            findings.error(where, f"has name {name!r}; it must be the folder's name, {path.parent.name!r}.")
+        elif not SKILL_NAME.match(name) or len(name) > 64:
+            findings.error(where, f"has name {name!r}: lowercase letters, digits and hyphens, up to 64.")
+        if not isinstance(description, str) or not description.strip():
+            findings.error(where, "has no description.")
+        elif len(description) > 1024:
+            findings.error(where, f"has a description of {len(description)} characters; at most 1024.")
+        check_wording(where, text, findings)
+        for secret in SECRET_LIKE.finditer(text):
+            findings.error(where, f"holds something that looks like a real key or secret ({secret.group(1)}_...).")
+        for label, rule in SKILL_RULES:
+            if not rule.search(text):
+                findings.error(where, f"does not state {label}.")
+        if tools is not None:
+            for tool in sorted(set(TOOL_NAME.findall(text)) - tools):
+                findings.error(where, f"names the MCP tool `{tool}`, which the live server card does not list.")
+    return len(paths)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--server-json", default=str(pathlib.Path(__file__).resolve().parent.parent / "mcp" / "server.json"))
+    parser.add_argument("--skills", default=str(pathlib.Path(__file__).resolve().parent.parent / "skills"))
     parser.add_argument("--ref", default="main", help="the SDK branch whose README is read (default: main)")
     parser.add_argument("--require-readme-standard", action="store_true",
                         help="fail, instead of warning, when an SDK README does not follow the README standard")
@@ -204,6 +269,15 @@ def main() -> int:
             )
         if card.get("name") != server_json.get("name"):
             findings.error("mcp/server.json", f"is named {server_json.get('name')!r}, the server card {card.get('name')!r}.")
+
+    # The Agent Skills, against the tools the live server card lists.
+    tools = None
+    if card is not None and isinstance(card.get("tools"), list):
+        tools = {t.get("name") for t in card["tools"] if isinstance(t, dict)}
+    elif card is not None:
+        findings.warning("server card", "lists no tools, so the skills' tool names were not checked.")
+    checked = check_skills(pathlib.Path(args.skills), tools, findings)
+    print(f"Checked {checked} Agent Skill(s).")
 
     # The SDK READMEs.
     for repo in SDK_REPOS:
