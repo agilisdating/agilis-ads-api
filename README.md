@@ -6,6 +6,7 @@ Agilis is a dating app for adults who want to meet in person. Businesses that Ag
 
 This repository holds **documentation and examples only**: no application code, no keys, no member data. The API never returns information about individual members.
 
+- **Developer hub:** https://www.agilis.dating/business/developers (the [SDKs](https://www.agilis.dating/business/developers/sdks) and the [MCP server](https://www.agilis.dating/business/developers/mcp))
 - **API reference:** https://ads.agilis.dating/api-doc
 - **OpenAPI 3.1 description:** https://www.agilis.dating/openapi.json (see [docs/openapi.md](docs/openapi.md))
 - **Advertiser's Guide:** https://www.agilis.dating/business/guide
@@ -62,6 +63,8 @@ A step-by-step Test Offer, from finding a category to reading its results, is in
 ## SDK examples
 
 The official SDKs for Node.js, Python, PHP, .NET, Java, Go and Ruby are listed in the [API reference](https://www.agilis.dating/api-doc#sdksSection). [examples/sdk](examples/sdk) holds the reference's request example for every endpoint in each of them, and CI checks that every one compiles against its SDK.
+
+The [Public facts check](.github/workflows/consistency.yml) reads the live API index (`apis.yml`), the MCP server card, [mcp/server.json](mcp/server.json) and each SDK's README, and fails when one of them contradicts another: for example the product's name, or who pays for a Live change. It runs on every pull request and daily.
 
 ## Webhooks: checking the signature
 

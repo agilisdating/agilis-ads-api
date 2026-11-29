@@ -4,6 +4,10 @@ Changes to these examples. Changes to the API itself are announced in the [API r
 
 ## Unreleased
 
+- A check that the public descriptions agree (the API index, the MCP server card, the MCP Registry entry and the seven SDK READMEs): [tools/check_consistency.py](tools/check_consistency.py).
+- [mcp/README.md](mcp/README.md) sets out when the MCP server's version gets a patch, minor or major bump.
+- Links to the developer hub, the SDKs page and the MCP page.
+
 - The request example for every endpoint of the API reference, for each official SDK (Node.js, Python, PHP, C#, Java, Go and Ruby), checked in CI against each SDK: [examples/sdk](examples/sdk).
 - How to connect an AI assistant to the Agilis MCP server: [docs/mcp.md](docs/mcp.md).
 - The MCP server's address is `https://ads.agilis.dating/api/mcp`.

@@ -1,0 +1,46 @@
+name: Public facts
+
+# Checks that the public descriptions of the Agilis Advertising API agree: the live apis.yml,
+# the live MCP server card, mcp/server.json and the README of each official SDK.
+# A contradiction (a wrong product name, a Live payment said to come from the organisation's
+# balance, a registry entry whose version differs from the server card) fails the run.
+# See tools/check_consistency.py for the rules.
+#
+# The SDK READMEs are also checked against the README standard (title, links, section order).
+# Those findings are warnings while REQUIRE_README_STANDARD is "false", and fail the run once
+# it is "true".
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  REQUIRE_README_STANDARD: "false"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: python -m pip install --quiet "pyyaml==6.0.2"
+
+      - name: Check the public facts
+        run: |
+          if [ "$REQUIRE_README_STANDARD" = "true" ]; then
+            python tools/check_consistency.py --require-readme-standard
+          else
+            python tools/check_consistency.py
+          fi
