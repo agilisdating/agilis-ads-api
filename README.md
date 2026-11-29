@@ -82,7 +82,7 @@ Import [postman/agilis-ads-api.postman_collection.json](postman/agilis-ads-api.p
 
 ## AI assistants (MCP)
 
-Connect Claude Code, Cursor, VS Code or another MCP client to `https://ads.agilis.dating/api/mcp` with your API key. Its tools read your categories, prices, Offers, Events and results; with a Test key, write tools also create and manage Test Offers and Events (never seen by members, never charged). Set-up: [docs/mcp.md](docs/mcp.md).
+Connect Claude, ChatGPT or another AI assistant to `https://ads.agilis.dating/api/mcp` by signing in with your Ad Portal account. You choose what it can do and the mode, Test or Live. Tools that can't sign in, such as Claude Code, Cursor or VS Code, can use an API key instead. In Live mode changes are real and paid from your balance; start in Test. Set-up: [docs/mcp.md](docs/mcp.md).
 
 ## Authentication, limits and errors
 
