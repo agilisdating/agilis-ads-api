@@ -5,7 +5,7 @@ public class GetOfferAnalytics {
   public static void main(String[] args) {
     AgilisClient client = AgilisClient.builder().build(); // reads AGILIS_API_KEY
 
-    var result = client.offers().analytics(45, "30d");
+    var result = client.offers().analytics(45, "7d");
     System.out.println(result.getStatus());
   }
 }
