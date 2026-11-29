@@ -12,7 +12,7 @@ func main() {
 	client := agilisads.NewClient("") // reads AGILIS_API_KEY
 	ctx := context.Background()
 
-	result, err := client.Offers.Analytics(ctx, 45, &agilisads.AnalyticsParams{Interval: "30d"})
+	result, err := client.Offers.Analytics(ctx, 45, &agilisads.AnalyticsParams{Interval: "7d"})
 	if err != nil {
 		log.Fatal(err)
 	}

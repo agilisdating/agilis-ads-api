@@ -6,5 +6,5 @@ use Agilis\Ads\AgilisClient;
 
 $agilis = new AgilisClient(); // reads AGILIS_API_KEY
 
-$result = $agilis->offers->analytics(45, ['interval' => '30d']);
+$result = $agilis->offers->analytics(45, ['interval' => '7d']);
 echo $result['status'], "\n";

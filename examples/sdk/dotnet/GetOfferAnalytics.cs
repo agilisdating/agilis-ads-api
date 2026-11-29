@@ -9,7 +9,7 @@ public static class GetOfferAnalytics
     {
         using var client = new AgilisClient(); // reads AGILIS_API_KEY
 
-        var result = await client.Offers.GetAnalyticsAsync(45, "30d");
+        var result = await client.Offers.GetAnalyticsAsync(45, "7d");
         Console.WriteLine(result.Status);
     }
 }
