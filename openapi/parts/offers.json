@@ -172,7 +172,8 @@
                                         "exchange_rate_date": {
                                             "description": "The rate's date (`YYYY-MM-DD`); `null` for GBP."
                                         }
-                                    }
+                                    },
+                                    "description": "Also documented:\n\n- `spending_limit`: LIVE keys only, and only when `estimated_cost` would go over one of your organisation's spending limits: `message` plus the same fields as `limit` in `E17`. Creating this Offer would be refused with `E17`."
                                 },
                                 "example": {
                                     "return_code": "S1",
@@ -429,7 +430,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "S1: Offer created: payment link issued (`E`), or Active/Scheduled if paid from balance (`B`).\n\nE2: The image failed automated content moderation: nothing created. Choose a different image.\n\nE3: Your balance (the API key owner's, in the offer's mode) is less than the offer's cost (`payment_method=B` only): top up in the Ad Portal and retry.",
+                        "description": "S1: Offer created: payment link issued (`E`), or Active/Scheduled if paid from balance (`B`).\n\nE2: The image failed automated content moderation: nothing created. Choose a different image.\n\nE3: Your balance (the API key owner's, in the offer's mode) is less than the offer's cost (`payment_method=B` only): top up in the Ad Portal and retry.\n\nE17: LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -542,6 +543,7 @@
                     "E4": "Offer quota limit exceeded: the user or organisation has reached its maximum number of offers.",
                     "E5": "No Agilis users match the targeting supplied: nothing created. Widen the radius or broaden the `gender` or `interests` targeting.",
                     "E6": "Your billing currency cannot be billed right now: nothing created or charged. The message is either `Your organisation's currency (XYZ) is not one Agilis bills in. An Org Admin can choose a supported billing currency in the Ad Portal. You have not been charged.` or `Prices in XYZ are temporarily unavailable because the exchange rate is out of date. Please try again later. You have not been charged.`, with your currency code in place of XYZ.",
+                    "E17": "LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
                     "E10": "`push_notification_title` or `push_notification_message` is missing or empty: nothing created or charged. The message names the field, for example \"push_notification_title is required.\"",
                     "E11": "`push_notification_title` or `push_notification_message` is shorter than 5 characters: nothing created or charged. The message names the field.",
                     "E12": "`push_notification_title` is over 50 characters, or `push_notification_message` over 150: nothing created or charged. The message names the field and its limit.",
@@ -1144,7 +1146,7 @@
             "get": {
                 "operationId": "getOfferAnalytics",
                 "summary": "View Offer Analytics",
-                "description": "Returns view and click metrics for a specific offer over the requested time interval. The offer must belong to the account that owns the API key and be in the key's mode.",
+                "description": "Returns view and click metrics for a specific offer over the requested time interval: the totals, the same figures for each day, and who responded by age group and gender. The offer must belong to the account that owns the API key and be in the key's mode. These are the figures the Ad Portal's Analytics page shows. Agilis does not know whether a click led to a sale, a booking or a visit.",
                 "tags": [
                     "Offers"
                 ],
@@ -1165,7 +1167,7 @@
                         "name": "interval",
                         "in": "query",
                         "required": true,
-                        "description": "One of `24h`, `7d`, `30d`, `60d`, `90d` or `all`.",
+                        "description": "One of `24h`, `7d`, `30d`, `60d`, `90d` or `all`. The period runs back from now: `7d` is the last 7 × 24 hours.",
                         "schema": {
                             "type": "string",
                             "enum": [
@@ -1185,46 +1187,330 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "offer_id": {
-                                            "type": "integer"
-                                        },
-                                        "interval": {
-                                            "type": "string"
-                                        },
-                                        "start_datetime": {
-                                            "type": "string"
-                                        },
-                                        "end_datetime": {
-                                            "type": "string"
-                                        },
-                                        "status": {
-                                            "type": "string"
-                                        },
-                                        "metrics": {
-                                            "type": "object",
-                                            "properties": {
-                                                "views": {
-                                                    "type": "integer"
-                                                },
-                                                "clicks": {
-                                                    "type": "integer"
-                                                }
-                                            }
-                                        }
-                                    }
+                                    "$ref": "#/components/schemas/OfferAnalytics"
                                 },
                                 "example": {
                                     "offer_id": 45,
-                                    "interval": "30d",
+                                    "interval": "7d",
                                     "start_datetime": "2027-07-10T08:00:00Z",
                                     "end_datetime": "2027-08-09T08:00:00Z",
                                     "status": "Active",
                                     "metrics": {
-                                        "views": 4789,
-                                        "clicks": 1032
+                                        "views": 3933,
+                                        "clicks": 853
+                                    },
+                                    "time_zone": "Europe/London",
+                                    "by_day": [
+                                        {
+                                            "date": "2027-08-01",
+                                            "views": 212,
+                                            "clicks": 41
+                                        },
+                                        {
+                                            "date": "2027-08-02",
+                                            "views": 498,
+                                            "clicks": 96
+                                        },
+                                        {
+                                            "date": "2027-08-03",
+                                            "views": 455,
+                                            "clicks": 88
+                                        },
+                                        {
+                                            "date": "2027-08-04",
+                                            "views": 530,
+                                            "clicks": 121
+                                        },
+                                        {
+                                            "date": "2027-08-05",
+                                            "views": 611,
+                                            "clicks": 140
+                                        },
+                                        {
+                                            "date": "2027-08-06",
+                                            "views": 702,
+                                            "clicks": 166
+                                        },
+                                        {
+                                            "date": "2027-08-07",
+                                            "views": 684,
+                                            "clicks": 149
+                                        },
+                                        {
+                                            "date": "2027-08-08",
+                                            "views": 241,
+                                            "clicks": 52
+                                        }
+                                    ],
+                                    "demographics": {
+                                        "min_group_size": 5,
+                                        "views": {
+                                            "total": 3638,
+                                            "has_hidden_groups": true,
+                                            "by_gender": [
+                                                {
+                                                    "gender": "Female",
+                                                    "count": 1864
+                                                },
+                                                {
+                                                    "gender": "Male",
+                                                    "count": 1694
+                                                },
+                                                {
+                                                    "gender": "Non-binary",
+                                                    "count": 80
+                                                }
+                                            ],
+                                            "groups": [
+                                                {
+                                                    "age_group": "18-24",
+                                                    "gender": "Female",
+                                                    "count": 310,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "18-24",
+                                                    "gender": "Male",
+                                                    "count": 262,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "18-24",
+                                                    "gender": "Non-binary",
+                                                    "count": 22,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "25-34",
+                                                    "gender": "Female",
+                                                    "count": 640,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "25-34",
+                                                    "gender": "Male",
+                                                    "count": 590,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "25-34",
+                                                    "gender": "Non-binary",
+                                                    "count": 41,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "35-44",
+                                                    "gender": "Female",
+                                                    "count": 452,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "35-44",
+                                                    "gender": "Male",
+                                                    "count": 431,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "35-44",
+                                                    "gender": "Non-binary",
+                                                    "count": 17,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "45-54",
+                                                    "gender": "Female",
+                                                    "count": 268,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "45-54",
+                                                    "gender": "Male",
+                                                    "count": 251,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "45-54",
+                                                    "gender": "Non-binary",
+                                                    "count": null,
+                                                    "hidden": true
+                                                },
+                                                {
+                                                    "age_group": "55-64",
+                                                    "gender": "Female",
+                                                    "count": 139,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "55-64",
+                                                    "gender": "Male",
+                                                    "count": 117,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "55-64",
+                                                    "gender": "Non-binary",
+                                                    "count": null,
+                                                    "hidden": true
+                                                },
+                                                {
+                                                    "age_group": "65+",
+                                                    "gender": "Female",
+                                                    "count": 55,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "65+",
+                                                    "gender": "Male",
+                                                    "count": 43,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "65+",
+                                                    "gender": "Non-binary",
+                                                    "count": null,
+                                                    "hidden": true
+                                                }
+                                            ]
+                                        },
+                                        "clicks": {
+                                            "total": 839,
+                                            "has_hidden_groups": true,
+                                            "by_gender": [
+                                                {
+                                                    "gender": "Female",
+                                                    "count": 458
+                                                },
+                                                {
+                                                    "gender": "Male",
+                                                    "count": 366
+                                                },
+                                                {
+                                                    "gender": "Non-binary",
+                                                    "count": 15
+                                                }
+                                            ],
+                                            "groups": [
+                                                {
+                                                    "age_group": "18-24",
+                                                    "gender": "Female",
+                                                    "count": 97,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "18-24",
+                                                    "gender": "Male",
+                                                    "count": 64,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "18-24",
+                                                    "gender": "Non-binary",
+                                                    "count": 6,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "25-34",
+                                                    "gender": "Female",
+                                                    "count": 176,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "25-34",
+                                                    "gender": "Male",
+                                                    "count": 139,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "25-34",
+                                                    "gender": "Non-binary",
+                                                    "count": 9,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "35-44",
+                                                    "gender": "Female",
+                                                    "count": 104,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "35-44",
+                                                    "gender": "Male",
+                                                    "count": 92,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "35-44",
+                                                    "gender": "Non-binary",
+                                                    "count": null,
+                                                    "hidden": true
+                                                },
+                                                {
+                                                    "age_group": "45-54",
+                                                    "gender": "Female",
+                                                    "count": 51,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "45-54",
+                                                    "gender": "Male",
+                                                    "count": 47,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "45-54",
+                                                    "gender": "Non-binary",
+                                                    "count": null,
+                                                    "hidden": true
+                                                },
+                                                {
+                                                    "age_group": "55-64",
+                                                    "gender": "Female",
+                                                    "count": 22,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "55-64",
+                                                    "gender": "Male",
+                                                    "count": 18,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "55-64",
+                                                    "gender": "Non-binary",
+                                                    "count": null,
+                                                    "hidden": true
+                                                },
+                                                {
+                                                    "age_group": "65+",
+                                                    "gender": "Female",
+                                                    "count": 8,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "65+",
+                                                    "gender": "Male",
+                                                    "count": 6,
+                                                    "hidden": false
+                                                },
+                                                {
+                                                    "age_group": "65+",
+                                                    "gender": "Non-binary",
+                                                    "count": null,
+                                                    "hidden": true
+                                                }
+                                            ]
+                                        }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Missing or invalid `interval`.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
                                 }
                             }
                         }
@@ -1383,6 +1669,236 @@
                     "interest_name": {
                         "type": "string",
                         "description": "Name of the interest. Example: `\"Cooking\"`"
+                    }
+                }
+            },
+            "OfferAnalytics": {
+                "type": "object",
+                "description": "The results of one Offer over a period: views and clicks in total, for each day, and by age group and gender, with groups of fewer than 5 hidden to protect members.",
+                "properties": {
+                    "offer_id": {
+                        "type": "integer"
+                    },
+                    "interval": {
+                        "type": "string",
+                        "enum": [
+                            "24h",
+                            "7d",
+                            "30d",
+                            "60d",
+                            "90d",
+                            "all"
+                        ]
+                    },
+                    "start_datetime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the offer starts."
+                    },
+                    "end_datetime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the offer ends."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Awaiting Payment, Active, Paused or Ended."
+                    },
+                    "metrics": {
+                        "type": "object",
+                        "description": "Views and clicks in the period. A view is a time a member opened your offer; a click is a time a member selected its button, whatever its wording. A member who does either twice counts twice.",
+                        "properties": {
+                            "views": {
+                                "type": "integer"
+                            },
+                            "clicks": {
+                                "type": "integer"
+                            }
+                        }
+                    },
+                    "time_zone": {
+                        "type": "string",
+                        "description": "The time zone the days in `by_day` are in: the time zone of the account that owns the API key, as set in the Ad Portal (`\"Europe/London\"` when none is set). Days follow the local clock, including when the clocks change."
+                    },
+                    "by_day": {
+                        "type": "array",
+                        "description": "One entry per calendar day in `time_zone` that the period touches, oldest first, ending today, with days that had no views or clicks included as `0`. The first day holds only the part of it inside the period, and today only the part so far, so the entries always add up to `metrics`. Because the period runs back from now, `7d` usually has 8 entries. For `all`, the days run from the offer's start day to today, or to its end day if it has ended.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "date": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "description": "The day, `YYYY-MM-DD`, in `time_zone`."
+                                },
+                                "views": {
+                                    "type": "integer",
+                                    "description": "Views and clicks on that day."
+                                },
+                                "clicks": {
+                                    "type": "integer",
+                                    "description": "Views and clicks on that day."
+                                }
+                            }
+                        }
+                    },
+                    "demographics": {
+                        "type": "object",
+                        "description": "Views and clicks in the period by age group and gender, the split the Ad Portal shows. **To protect members, a group with fewer than 5 views (or clicks) is hidden**, exactly as in the Ad Portal and its exports.",
+                        "properties": {
+                            "min_group_size": {
+                                "type": "integer",
+                                "description": "The smallest group that is shown: `5` views (or clicks). A group of 1 to 4 is hidden; a group of 0 is shown as 0."
+                            },
+                            "views": {
+                                "type": "object",
+                                "properties": {
+                                    "total": {
+                                        "type": "integer",
+                                        "description": "The total over the groups shown. It is usually lower than `metrics`: members whose age or gender isn't known, and hidden groups, are counted in `metrics` and `by_day` but in no group."
+                                    },
+                                    "has_hidden_groups": {
+                                        "type": "boolean",
+                                        "description": "`true` when at least one group is hidden."
+                                    },
+                                    "by_gender": {
+                                        "type": "array",
+                                        "description": "Each gender's total over the groups shown, as `{gender, count}`. Hidden groups are left out, so they can't be worked out by subtraction.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "gender": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Female",
+                                                        "Male",
+                                                        "Non-binary"
+                                                    ]
+                                                },
+                                                "count": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "groups": {
+                                        "type": "array",
+                                        "description": "Every age group and gender, always 18 entries in the same order: age groups `18-24`, `25-34`, `35-44`, `45-54`, `55-64` and `65+`, each with `Female`, `Male` and `Non-binary`.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "age_group": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "18-24",
+                                                        "25-34",
+                                                        "35-44",
+                                                        "45-54",
+                                                        "55-64",
+                                                        "65+"
+                                                    ]
+                                                },
+                                                "gender": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Female",
+                                                        "Male",
+                                                        "Non-binary"
+                                                    ]
+                                                },
+                                                "count": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Views (or clicks) from members in this group. `null` when the group is hidden: the number is never sent."
+                                                },
+                                                "hidden": {
+                                                    "type": "boolean",
+                                                    "description": "`true` when the group had 1 to 4 views (or clicks) and is hidden."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "clicks": {
+                                "type": "object",
+                                "properties": {
+                                    "total": {
+                                        "type": "integer",
+                                        "description": "The total over the groups shown. It is usually lower than `metrics`: members whose age or gender isn't known, and hidden groups, are counted in `metrics` and `by_day` but in no group."
+                                    },
+                                    "has_hidden_groups": {
+                                        "type": "boolean",
+                                        "description": "`true` when at least one group is hidden."
+                                    },
+                                    "by_gender": {
+                                        "type": "array",
+                                        "description": "Each gender's total over the groups shown, as `{gender, count}`. Hidden groups are left out, so they can't be worked out by subtraction.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "gender": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Female",
+                                                        "Male",
+                                                        "Non-binary"
+                                                    ]
+                                                },
+                                                "count": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "groups": {
+                                        "type": "array",
+                                        "description": "Every age group and gender, always 18 entries in the same order: age groups `18-24`, `25-34`, `35-44`, `45-54`, `55-64` and `65+`, each with `Female`, `Male` and `Non-binary`.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "age_group": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "18-24",
+                                                        "25-34",
+                                                        "35-44",
+                                                        "45-54",
+                                                        "55-64",
+                                                        "65+"
+                                                    ]
+                                                },
+                                                "gender": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Female",
+                                                        "Male",
+                                                        "Non-binary"
+                                                    ]
+                                                },
+                                                "count": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Views (or clicks) from members in this group. `null` when the group is hidden: the number is never sent."
+                                                },
+                                                "hidden": {
+                                                    "type": "boolean",
+                                                    "description": "`true` when the group had 1 to 4 views (or clicks) and is hidden."
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             },
