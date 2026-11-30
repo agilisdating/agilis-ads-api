@@ -4,6 +4,7 @@ Changes to these examples. Changes to the API itself are announced in the [API r
 
 ## Unreleased
 
+- Agent Skills for AI assistants: try the API in Test mode, create an Offer, publish an Event, read results and handle webhooks: [skills](skills). The Public facts check now checks them too.
 - A check that the public descriptions agree (the API index, the MCP server card, the MCP Registry entry and the seven SDK READMEs): [tools/check_consistency.py](tools/check_consistency.py).
 - [mcp/README.md](mcp/README.md) sets out when the MCP server's version gets a patch, minor or major bump.
 - Links to the developer hub, the SDKs page and the MCP page.
