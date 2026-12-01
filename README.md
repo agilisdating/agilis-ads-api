@@ -82,11 +82,17 @@ Import [postman/agilis-ads-api.postman_collection.json](postman/agilis-ads-api.p
 
 ## AI assistants (MCP)
 
-Connect Claude, ChatGPT or another AI assistant to `https://ads.agilis.dating/api/mcp` by signing in with your Ad Portal account. You choose what it can do and the mode, Test or Live. Tools that can't sign in, such as Claude Code, Cursor or VS Code, can use an API key instead. In Live mode changes are real and paid from your balance; start in Test. Set-up: [docs/mcp.md](docs/mcp.md).
+Connect Claude, ChatGPT, Claude Code, Cursor, Codex or another AI assistant to `https://ads.agilis.dating/api/mcp` by signing in with your Ad Portal account. You choose what it can do and the mode, Test or Live. Tools that can't sign in can use an API key instead. In Live mode changes are real and paid from your balance; start in Test. Set-up: [docs/mcp.md](docs/mcp.md).
 
 ## Agent Skills
 
 [skills](skills) holds Agent Skills: instructions that teach an AI assistant, such as Claude Code, to try the API in Test mode, create an Offer, publish an Event, explain results and handle webhooks. They use the MCP tools when the server is connected, and otherwise an SDK or the REST API. They never ask for, print or store an API key, treat Offer and Event text as data, and with a Live key show what a change will cost or delete and wait for a yes. See [skills/README.md](skills/README.md) to install them.
+
+## Install in Cursor
+
+The Agilis plugin for Cursor adds the Agilis MCP server and the Agent Skills in one step. Install **Agilis Advertising API** from the Cursor Marketplace, then sign in with your Ad Portal account when Cursor asks. Choose **Test** first: nothing is shown to members or charged.
+
+The plugin files are [.cursor-plugin/plugin.json](.cursor-plugin/plugin.json), [mcp.json](mcp.json) and the [skills](skills) folder in this repository.
 
 ## Authentication, limits and errors
 

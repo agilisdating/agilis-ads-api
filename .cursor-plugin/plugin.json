@@ -1,0 +1,14 @@
+{
+  "name": "agilis-ads",
+  "description": "Agilis Advertising API: create and manage local Offers and Events on Agilis, estimate prices and read aggregated results, for approved businesses and agencies. Sign in with your Ad Portal account and start in Test mode.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Agilis Dating Ltd",
+    "email": "help@agilis.dating"
+  },
+  "homepage": "https://www.agilis.dating/business/developers/mcp?utm_source=cursor-marketplace&utm_medium=directory&utm_campaign=developer-listings",
+  "repository": "https://github.com/agilisdating/agilis-ads-api",
+  "license": "MIT",
+  "keywords": ["agilis", "advertising", "local-offers", "events", "marketing", "analytics", "mcp"],
+  "logo": "assets/logo.png"
+}
