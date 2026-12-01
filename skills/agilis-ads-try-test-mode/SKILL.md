@@ -51,6 +51,8 @@ Report `estimated_cost` with its `currency` (the money it would cost) and `match
 
 An Offer needs a category, a title (up to 40 characters), a description, a notification title and message, a link, an image (JPG or PNG; 1080 x 1080 is best), a location, a radius, and a start and end.
 
+If the person has no image to hand, use the sample https://www.agilis.dating/assets/img/AgilisDating.jpg so the tour can carry on.
+
 1. Check it first with a dry run: MCP `create_offer` with `dry_run: true`, or REST `POST /offers?dry_run=true`. Nothing is created.
 2. Then create it: MCP `create_offer` without `dry_run` (it takes `image_url`, a public https address of the image), or REST `POST /offers` as `multipart/form-data` with the image file, `environment=TEST`, `payment_method=B` and an `Idempotency-Key` header (a new UUID).
 

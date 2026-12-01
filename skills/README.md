@@ -10,6 +10,20 @@ Skills that teach an AI assistant (Claude Code, or any tool that reads `SKILL.md
 | [agilis-ads-read-results](agilis-ads-read-results/SKILL.md) | Explain an Offer's or an Event's results in plain words |
 | [agilis-ads-webhooks](agilis-ads-webhooks/SKILL.md) | Receive webhooks: check the signature and react to each event type |
 
+## Try them
+
+With the Agilis MCP server connected in Test mode, ask one at a time:
+
+| Skill | Ask |
+| --- | --- |
+| agilis-ads-try-test-mode | Try the Agilis API safely in Test mode |
+| agilis-ads-create-offer | Create a Test Offer: 10% off coffee in central London this weekend, image https://www.agilis.dating/assets/img/AgilisDating.jpg |
+| agilis-ads-read-results | How did that Offer do? |
+| agilis-ads-publish-event | Publish a Test Event: a jazz night in central London next Friday, image https://www.agilis.dating/assets/img/sample-event.jpg |
+| agilis-ads-webhooks | How do I check an Agilis webhook signature in Node? |
+
+Offers take a JPG or PNG (1080 x 1080 is best); Events need a JPG or PNG of at least 1280 x 720. Afterwards, ask the assistant to delete the Test Offer and Event.
+
 ## How they work
 
 - **MCP first.** When the Agilis MCP server is connected (see [docs/mcp.md](../docs/mcp.md)), the skills use its tools. Otherwise they use an official SDK or the REST API, with the key read from the `AGILIS_API_KEY` environment variable.
