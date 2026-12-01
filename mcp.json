@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "agilis-ads": {
+      "url": "https://ads.agilis.dating/api/mcp"
+    }
+  }
+}
