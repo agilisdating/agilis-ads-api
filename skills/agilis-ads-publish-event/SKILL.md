@@ -28,6 +28,8 @@ Ask for, or agree with the person: the title (up to 120 characters), a descripti
 
 The image: JPG or PNG, at least 1280 x 720 and up to 10 MB. For MCP, a public https address (`image_url`); for the REST API or an SDK, a file. To reuse the image of an earlier Event, use its id as `source_event_id`.
 
+Use an image the person gives for this Event. Do not reuse an Offer's image without checking its size: Offer images are often too short for an Event. If they have no image yet and you are in Test mode, offer the sample https://www.agilis.dating/assets/img/sample-event.jpg (1920 x 1080).
+
 ## 3. Preview it and check the image
 
 - MCP: `preview_event` with the fields and the image.
