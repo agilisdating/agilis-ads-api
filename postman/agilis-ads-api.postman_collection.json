@@ -1,8 +1,28 @@
 {
   "info": {
     "name": "Agilis Advertising API",
-    "description": "Generated from https://www.agilis.dating/openapi.json by tools/build_postman.py (OpenAPI 1.0.0).\n\nUse the Test environment and a Test key (pk_test_...). [write] requests change data; [spends] requests can charge money in Live mode. Reference: https://ads.agilis.dating/api-doc",
+    "description": "Generated from https://www.agilis.dating/openapi.json by tools/build_postman.py (OpenAPI 1.0.0).\n\nUse the Test environment and a Test key (pk_test_...). [write] requests change data; [spends] requests can charge money in Live mode. Reference: https://www.agilis.dating/api-doc",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "x-api-key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
@@ -13,11 +33,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -35,7 +50,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Returns all active categories available to the organisation that owns the API key. It is typically called before creating an offer, because offer creation requires a valid category ID returned by this endpoint.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns all active categories available to the organisation that owns the API key. It is typically called before creating an offer, because offer creation requires a valid category ID returned by this endpoint.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -43,11 +58,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -65,7 +75,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Returns the interests available for offer targeting. Call it before creating an offer if you intend to use the optional `interests` array, which restricts the offer to users who have selected at least one of the interests supplied.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns the interests available for offer targeting. Call it before creating an offer if you intend to use the optional `interests` array, which restricts the offer to users who have selected at least one of the interests supplied.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -73,11 +83,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -96,7 +101,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Calculates what an offer will cost before it is created: its size in Ad Units (duration in hours × the number of Agilis users it would reach) and what those units cost in money. Only active, non-banned accounts are counted. Pass the same `gender` and `interests` values you intend to create the offer with, otherwise the estimate will be higher than the amount actually charged.\n\n`price_estimate` is a number of **Ad Units**, not money. `estimated_cost` is the **money** the offer will cost, and is the figure to compare with your balance.\n\nThere is no `currency` parameter: the estimate is always in your organisation's billing currency, named in the response's `currency` field.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Calculates what an offer will cost before it is created: its size in Ad Units (duration in hours × the number of Agilis users it would reach) and what those units cost in money. Only active, non-banned accounts are counted. Pass the same `gender` and `interests` values you intend to create the offer with, otherwise the estimate will be higher than the amount actually charged.\n\n`price_estimate` is a number of **Ad Units**, not money. `estimated_cost` is the **money** the offer will cost, and is the figure to compare with your balance.\n\nThere is no `currency` parameter: the estimate is always in your organisation's billing currency, named in the response's `currency` field.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"start_datetime\": \"2027-07-10T08:00:00Z\",\n  \"end_datetime\": \"2027-07-12T20:30:00Z\",\n  \"location\": [\n    51.5074,\n    -0.1278\n  ],\n  \"radius\": 10,\n  \"gender\": [\n    \"Male\",\n    \"Female\"\n  ],\n  \"interests\": [\n    3,\n    7\n  ],\n  \"environment\": \"test\"\n}",
@@ -113,11 +118,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -148,7 +148,7 @@
               ],
               "variable": []
             },
-            "description": "Creates a new offer for the authenticated advertiser. The request is sent as `multipart/form-data` with the offer image supplied as a binary file stream. The image is checked by automated content moderation before the offer is created: if it fails, nothing is created and nothing is charged.\n\n**Paying by Stripe link** (`payment_method=E`): the offer is created in **Awaiting Payment** and the response carries a `payment_url`. Stripe's `checkout.session.completed` webhook activates it: **Active** if its start has passed, **Scheduled** if not. An organisation registered in the UK pays VAT at 20% on top, as a separate line on the Stripe page. Stripe will not take a card payment below its minimum for the currency (for example £0.30, US$0.50 or €0.50): such an offer is refused with `E1`.\n\n**Paying from balance** (`payment_method=B`): the offer's price is deducted at once, from the balance of the offer's own mode (TEST and LIVE balances are separate). Compare your balance with `estimated_cost` from the price estimate, never `price_estimate`.\n\nThere is no `currency` parameter: every offer is priced and charged in your organisation's billing currency, named in the response.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Creates a new offer for the authenticated advertiser. The request is sent as `multipart/form-data` with the offer image supplied as a binary file stream. The image is checked by automated content moderation before the offer is created: if it fails, nothing is created and nothing is charged.\n\n**Paying by Stripe link** (`payment_method=E`): the offer is created in **Awaiting Payment** and the response carries a `payment_url`. Stripe's `checkout.session.completed` webhook activates it: **Active** if its start has passed, **Scheduled** if not. An organisation registered in the UK pays VAT at 20% on top, as a separate line on the Stripe page. Stripe will not take a card payment below its minimum for the currency (for example £0.30, US$0.50 or €0.50): such an offer is refused with `E1`.\n\n**Paying from balance** (`payment_method=B`): the offer's price is deducted at once, from the balance of the offer's own mode (TEST and LIVE balances are separate). Compare your balance with `estimated_cost` from the price estimate, never `price_estimate`.\n\nThere is no `currency` parameter: every offer is priced and charged in your organisation's billing currency, named in the response.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -316,11 +316,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -374,7 +369,7 @@
               ],
               "variable": []
             },
-            "description": "Returns a **paginated** list of offers created by the authenticated advertiser for the requested environment, newest first. Offers whose image was rejected by content moderation are never created, so they are not returned, and deleted offers are excluded. Page through results with `limit` and `cursor`.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns a **paginated** list of offers created by the authenticated advertiser for the requested environment, newest first. Offers whose image was rejected by content moderation are never created, so they are not returned, and deleted offers are excluded. Page through results with `limit` and `cursor`.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -382,11 +377,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -411,7 +401,7 @@
                 }
               ]
             },
-            "description": "Returns one offer, with the same fields as an item of `GET /offers`, in your API key's mode. An Org Admin's key can read any offer in the organisation; other keys read their own offers. Read only: offers cannot be edited.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns one offer, with the same fields as an item of `GET /offers`, in your API key's mode. An Org Admin's key can read any offer in the organisation; other keys read their own offers. Read only: offers cannot be edited.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -419,11 +409,6 @@
           "request": {
             "method": "DELETE",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -455,7 +440,7 @@
                 }
               ]
             },
-            "description": "Deletes an offer belonging to the authenticated account, in your API key's mode (an offer of the other mode is not found).\n\n**Awaiting Payment:** the offer's Stripe payment page is closed first, so it can no longer be paid. If Stripe reports that the payment has just been completed, or the page cannot be closed, nothing is deleted (`E6`, `E7` below).\n\n**Paid offers** (Active, Scheduled or Paused): the offer's Unused Time is credited to your balance in the offer's own mode. Unused Time is the part of the scheduled period in which the offer did not run: the time from the deletion to the scheduled end, plus any time it spent paused. An offer deleted before it starts is credited in full. The credit is net of VAT and goes to your balance, never back to a card.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Deletes an offer belonging to the authenticated account, in your API key's mode (an offer of the other mode is not found).\n\n**Awaiting Payment:** the offer's Stripe payment page is closed first, so it can no longer be paid. If Stripe reports that the payment has just been completed, or the page cannot be closed, nothing is deleted (`E6`, `E7` below).\n\n**Paid offers** (Active, Scheduled or Paused): the offer's Unused Time is credited to your balance in the offer's own mode. Unused Time is the part of the scheduled period in which the offer did not run: the time from the deletion to the scheduled end, plus any time it spent paused. An offer deleted before it starts is credited in full. The credit is net of VAT and goes to your balance, never back to a card.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -463,11 +448,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -493,7 +473,7 @@
                 }
               ]
             },
-            "description": "Pauses a running offer. The offer must belong to the account that owns the API key and be in the key's mode (TEST or LIVE). Any other offer returns HTTP 401 with `E1`. Time spent paused is Unused Time: it is credited to your balance if you later delete the offer.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Pauses a running offer. The offer must belong to the account that owns the API key and be in the key's mode (TEST or LIVE). Any other offer returns HTTP 401 with `E1`. Time spent paused is Unused Time: it is credited to your balance if you later delete the offer.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -501,11 +481,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -531,7 +506,7 @@
                 }
               ]
             },
-            "description": "Resumes a paused offer. The offer must belong to the account that owns the API key and be in the key's mode. Any other offer returns HTTP 401 with `E1`.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Resumes a paused offer. The offer must belong to the account that owns the API key and be in the key's mode. Any other offer returns HTTP 401 with `E1`.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -539,11 +514,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -576,7 +546,7 @@
                 }
               ]
             },
-            "description": "Returns view and click metrics for a specific offer over the requested time interval: the totals, the same figures for each day, and who responded by age group and gender. The offer must belong to the account that owns the API key and be in the key's mode. These are the figures the Ad Portal's Analytics page shows. Agilis does not know whether a click led to a sale, a booking or a visit.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns view and click metrics for a specific offer over the requested time interval: the totals, the same figures for each day, and who responded by age group and gender. The offer must belong to the account that owns the API key and be in the key's mode. These are the figures the Ad Portal's Analytics page shows. Agilis does not know whether a click led to a sale, a booking or a visit.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -584,11 +554,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -607,7 +572,7 @@
               "query": [],
               "variable": []
             },
-            "description": "**TEST keys only.** Adds free test funds to your own TEST balance (the API key owner's) and to your organisation's, so you can create TEST offers and publish TEST events without a card. Nothing is charged, no invoice is raised, and a LIVE balance never changes. There is no request body and no limit on how often you call it.\n\n**A fixed amount in your billing currency**, the same every time and never converted: GBP, EUR, USD and CHF **100**; CAD, AUD and NZD **200**; PLN and AED **500**; DKK, NOK and SEK **1,000**; MXN **2,000**. Any other billing currency: **100**.\n\nA LIVE key is refused with HTTP 403 and nothing changes: LIVE balances are topped up in the Ad Portal. The addition is sent as a `balance.topped_up` webhook event in TEST mode, and is listed on the Ad Portal's API activity page.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "**TEST keys only.** Adds free test funds to your own TEST balance (the API key owner's) and to your organisation's, so you can create TEST offers and publish TEST events without a card. Nothing is charged, no invoice is raised, and a LIVE balance never changes. There is no request body and no limit on how often you call it.\n\n**A fixed amount in your billing currency**, the same every time and never converted: GBP, EUR, USD and CHF **100**; CAD, AUD and NZD **200**; PLN and AED **500**; DKK, NOK and SEK **1,000**; MXN **2,000**. Any other billing currency: **100**.\n\nA LIVE key is refused with HTTP 403 and nothing changes: LIVE balances are topped up in the Ad Portal. The addition is sent as a `balance.topped_up` webhook event in TEST mode, and is listed on the Ad Portal's API activity page.\n\nReference: https://www.agilis.dating/api-doc"
           }
         }
       ]
@@ -620,11 +585,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -642,7 +602,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Returns the Agilis event categories, **for display**: for example to label an event in your own system with the category the API chose for it. It is not an input. The category of an event is determined from its title, description and venue name (see [Preview Event](https://www.agilis.dating/api-doc#previewEventSectionid)). Names are returned in the language of your `Accept-Language` header, falling back to English.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns the Agilis event categories, **for display**: for example to label an event in your own system with the category the API chose for it. It is not an input. The category of an event is determined from its title, description and venue name (see [Preview Event](https://www.agilis.dating/api-doc#previewEventSectionid)). Names are returned in the language of your `Accept-Language` header, falling back to English.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -650,11 +610,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -672,7 +627,7 @@
               "query": [],
               "variable": []
             },
-            "description": "The currency codes a ticket price may be quoted in: every currency with an exchange rate on file, which is what lets the app sort events by price across currencies. Use one of these for `currency` on publish and edit. This is the currency members see on the price pill; it has no effect on what you are charged.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "The currency codes a ticket price may be quoted in: every currency with an exchange rate on file, which is what lets the app sort events by price across currencies. Use one of these for `currency` on publish and edit. This is the currency members see on the price pill; it has no effect on what you are charged.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -680,11 +635,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -702,7 +652,7 @@
               "query": [],
               "variable": []
             },
-            "description": "What publishing costs, your own balance (the API key owner's, which pays for what you publish) and the Organisation total, whether LIVE publishing is open, the accepted currencies and the image limits. Useful before a publish, or to show the fee in your own system. `listing_fee` is £10 converted at the day's European Central Bank reference rate into your organisation's billing currency (`currency`); `exchange_rate_per_gbp` is the rate used and `exchange_rate_date` its date (`1` and `null` for GBP). All three are `null` when your billing currency cannot be billed right now (see `E6` on Publish Event). `environment` is your API key's mode (`TEST` or `LIVE`), and `balance` and `organisation_balance` are the balances for that mode: **TEST and LIVE balances are separate**, so a TEST key never shows the LIVE balance.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "What publishing costs, your own balance (the API key owner's, which pays for what you publish) and the Organisation total, whether LIVE publishing is open, the accepted currencies and the image limits. Useful before a publish, or to show the fee in your own system. `listing_fee` is £10 converted at the day's European Central Bank reference rate into your organisation's billing currency (`currency`); `exchange_rate_per_gbp` is the rate used and `exchange_rate_date` its date (`1` and `null` for GBP). All three are `null` when your billing currency cannot be billed right now (see `E6` on Publish Event). `environment` is your API key's mode (`TEST` or `LIVE`), and `balance` and `organisation_balance` are the balances for that mode: **TEST and LIVE balances are separate**, so a TEST key never shows the LIVE balance.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -710,11 +660,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -733,7 +678,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Shows you what `POST /events` would do, **without publishing or charging**: the category your wording will get, the fee and your balance, and — if you include an image — the processed picture with its 16:9 crop applied, plus a `preview_token` that `POST /events` accepts instead of the file, so the published image is byte-for-byte the one you saw. Same fields as `POST /events`; `image` and `payment_method` are optional and no `Idempotency-Key` is needed. A rejected image returns `E2` here, before any payment. **Rate-limited** per organisation (60 previews per hour): each preview costs an image check and a classification.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Shows you what `POST /events` would do, **without publishing or charging**: the category your wording will get, the fee and your balance, and — if you include an image — the processed picture with its 16:9 crop applied, plus a `preview_token` that `POST /events` accepts instead of the file, so the published image is byte-for-byte the one you saw. Same fields as `POST /events`; `image` and `payment_method` are optional and no `Idempotency-Key` is needed. A rejected image returns `E2` here, before any payment. **Rate-limited** per organisation (60 previews per hour): each preview costs an image check and a classification.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -880,11 +825,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -914,7 +854,7 @@
               ],
               "variable": []
             },
-            "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -1082,11 +1022,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1146,7 +1081,7 @@
               ],
               "variable": []
             },
-            "description": "Returns events, newest first, with cursor pagination in the same envelope as `GET /offers`. **Who sees what:** an organisation admin's key sees every event in the organisation, whoever created it; a developer's key sees the whole organisation's events read-only; an advertiser's key sees its own. `attendees` is always a **band** (`<10`, `10-25`, `26-50`, `50+`), never an exact number: member privacy comes first, and an exact count on a small event would let attendance be inferred.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns events, newest first, with cursor pagination in the same envelope as `GET /offers`. **Who sees what:** an organisation admin's key sees every event in the organisation, whoever created it; a developer's key sees the whole organisation's events read-only; an advertiser's key sees its own. `attendees` is always a **band** (`<10`, `10-25`, `26-50`, `50+`), never an exact number: member privacy comes first, and an exact count on a small event would let attendance be inferred.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1155,11 +1090,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1183,7 +1113,7 @@
                 }
               ]
             },
-            "description": "One event: the same fields as the list, plus what it cost (`listing_price`, `billing_currency`, `invoice_id`), whether you may change it (`can_manage`, `can_delete`), whether members have interacted with it, the stored image's size and crop (`image_master`), and its `history`: every action taken on it, by whom and when.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "One event: the same fields as the list, plus what it cost (`listing_price`, `billing_currency`, `invoice_id`), whether you may change it (`can_manage`, `can_delete`), whether members have interacted with it, the stored image's size and crop (`image_master`), and its `history`: every action taken on it, by whom and when.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1192,11 +1122,6 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1220,7 +1145,7 @@
                 }
               ]
             },
-            "description": "Changes a published event, **free of charge**. Send only the fields to change. Editable: title, description, booking page, ticket price, venue and image. **Not dates** — use Reschedule. A wording change re-determines the category, which the response returns; preview first if you want to see it. A new image goes through the same checks as on publish and is stored at new URLs (invitations already sent keep the picture they were sent with). Members see the change within a few minutes. When uploading a file, send the request as `POST` with the header `X-HTTP-Method-Override: PATCH`, because file uploads need a POST body. **You remain responsible for telling everyone who booked through your own booking system** about any change; Agilis may notify its members but does not guarantee it.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Changes a published event, **free of charge**. Send only the fields to change. Editable: title, description, booking page, ticket price, venue and image. **Not dates** — use Reschedule. A wording change re-determines the category, which the response returns; preview first if you want to see it. A new image goes through the same checks as on publish and is stored at new URLs (invitations already sent keep the picture they were sent with). Members see the change within a few minutes. When uploading a file, send the request as `POST` with the header `X-HTTP-Method-Override: PATCH`, because file uploads need a POST body. **You remain responsible for telling everyone who booked through your own booking system** about any change; Agilis may notify its members but does not guarantee it.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -1360,11 +1285,6 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1395,7 +1315,7 @@
                 }
               ]
             },
-            "description": "Removes an event that no member has interacted with yet, for example one published by mistake. Once any member has marked themselves as going, invited someone, or opened your booking page, the event can no longer be deleted: cancel it instead, so those members are told. Deleting does not return the listing fee.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Removes an event that no member has interacted with yet, for example one published by mistake. Once any member has marked themselves as going, invited someone, or opened your booking page, the event can no longer be deleted: cancel it instead, so those members are told. Deleting does not return the listing fee.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1403,11 +1323,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1433,7 +1348,7 @@
                 }
               ]
             },
-            "description": "Moves a published event to a new date, at no charge. Within a few minutes the app shows the new date, and anyone who had accepted an invitation to the event is asked to confirm again, because nobody has agreed to the new date yet. **You are responsible for informing everyone who booked through your own booking system** of the change and the reason for it; Agilis may notify its members but does not guarantee it, and is not responsible for communication about your event. Use this rather than cancelling and publishing again.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Moves a published event to a new date, at no charge. Within a few minutes the app shows the new date, and anyone who had accepted an invitation to the event is asked to confirm again, because nobody has agreed to the new date yet. **You are responsible for informing everyone who booked through your own booking system** of the change and the reason for it; Agilis may notify its members but does not guarantee it, and is not responsible for communication about your event. Use this rather than cancelling and publishing again.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"starts_at\": \"\",\n  \"ends_at\": \"\"\n}",
@@ -1450,11 +1365,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1487,7 +1397,7 @@
                 }
               ]
             },
-            "description": "Cancels a published event. **Irreversible, and the listing fee is not refunded.** Within a few minutes the app marks it cancelled and every open or accepted invitation to it is cancelled. **You are responsible for informing everyone who booked through your own booking system**; Agilis may notify its members but does not guarantee it. Please cancel rather than leaving a listing up for an event that is not running, so nobody turns up to a closed door. No request body.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Cancels a published event. **Irreversible, and the listing fee is not refunded.** Within a few minutes the app marks it cancelled and every open or accepted invitation to it is cancelled. **You are responsible for informing everyone who booked through your own booking system**; Agilis may notify its members but does not guarantee it. Please cancel rather than leaving a listing up for an event that is not running, so nobody turns up to a closed door. No request body.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1495,11 +1405,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1532,7 +1437,7 @@
                 }
               ]
             },
-            "description": "Returns engagement for one event over the requested interval. Figures are refreshed every few minutes; `as_of` says when, and is `null` until the first member interaction.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns engagement for one event over the requested interval. Figures are refreshed every few minutes; `as_of` says when, and is `null` until the first member interaction.\n\nReference: https://www.agilis.dating/api-doc"
           }
         }
       ]
@@ -1546,11 +1451,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1567,7 +1467,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Your organisation's webhook endpoints in your key's mode. The signing secret is never returned here: it is shown only when the endpoint is created and when its secret is rolled. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Your organisation's webhook endpoints in your key's mode. The signing secret is never returned here: it is shown only when the endpoint is created and when its secret is rolled. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1576,11 +1476,6 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1597,7 +1492,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Adds an endpoint that Agilis will send events to. **The response includes `secret`, shown only this once:** store it safely and use it to check the `Agilis-Signature` header of every event. Up to 16 endpoints per mode. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Adds an endpoint that Agilis will send events to. **The response includes `secret`, shown only this once:** store it safely and use it to check the `Agilis-Signature` header of every event. Up to 16 endpoints per mode. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"url\": \"\",\n  \"enabled_events\": [],\n  \"description\": \"\"\n}",
@@ -1615,11 +1510,6 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1643,7 +1533,7 @@
                 }
               ]
             },
-            "description": "One endpoint, without its secret. `failing_since` is when deliveries to it started failing (`null` while they succeed); `disabled_by` is `business` when you turned it off, `system` when Agilis turned it off after 3 days of failures, or `agilis` when Agilis support did.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "One endpoint, without its secret. `failing_since` is when deliveries to it started failing (`null` while they succeed); `disabled_by` is `business` when you turned it off, `system` when Agilis turned it off after 3 days of failures, or `agilis` when Agilis support did.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1652,11 +1542,6 @@
             "method": "PATCH",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1680,7 +1565,7 @@
                 }
               ]
             },
-            "description": "Changes an endpoint. Send only what changes. Turning an endpoint back on (`enabled`) clears its failing state; events that stopped being retried while it was off are not sent again unless you resend them. An endpoint that Agilis support turned off can only be turned back on by Agilis support.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Changes an endpoint. Send only what changes. Turning an endpoint back on (`enabled`) clears its failing state; events that stopped being retried while it was off are not sent again unless you resend them. An endpoint that Agilis support turned off can only be turned back on by Agilis support.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"url\": \"\",\n  \"enabled_events\": [],\n  \"description\": \"\",\n  \"status\": \"enabled\"\n}",
@@ -1698,11 +1583,6 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
-              {
                 "key": "Accept",
                 "value": "application/json",
                 "type": "text"
@@ -1726,7 +1606,7 @@
                 }
               ]
             },
-            "description": "Deletes an endpoint. Nothing more is sent to it, including retries already scheduled. This cannot be undone.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Deletes an endpoint. Nothing more is sent to it, including retries already scheduled. This cannot be undone.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1734,11 +1614,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1764,7 +1639,7 @@
                 }
               ]
             },
-            "description": "Replaces an endpoint's signing secret. **The new secret is in the response, shown only this once.** Until `expires_in` passes, every event is signed with both the new and the old secret (two `v1` values in `Agilis-Signature`), so you can update your server without missing any.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Replaces an endpoint's signing secret. **The new secret is in the response, shown only this once.** Until `expires_in` passes, every event is signed with both the new and the old secret (two `v1` values in `Agilis-Signature`), so you can update your server without missing any.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"expires_in\": \"now\"\n}",
@@ -1781,11 +1656,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1811,7 +1681,7 @@
                 }
               ]
             },
-            "description": "Sends one sample event to the endpoint now, signed like any other, with `\"test\": true` in its body, and answers with the result. `data.object` is your organisation's latest Offer or Event in this mode, or `null` if there is none. A test event is never retried and never counts towards the endpoint failing.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Sends one sample event to the endpoint now, signed like any other, with `\"test\": true` in its body, and answers with the result. `data.object` is your organisation's latest Offer or Event in this mode, or `null` if there is none. A test event is never retried and never counts towards the endpoint failing.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"offer.created\"\n}",
@@ -1828,11 +1698,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1875,7 +1740,7 @@
               ],
               "variable": []
             },
-            "description": "Webhook events of the last 30 days in your key's mode, newest first, each with its deliveries to your endpoints. Use it to find events your server missed. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Webhook events of the last 30 days in your key's mode, newest first, each with its deliveries to your endpoints. Use it to find events your server missed. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1883,11 +1748,6 @@
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1912,7 +1772,7 @@
                 }
               ]
             },
-            "description": "One webhook event: what was sent, and each delivery's status, attempts and last result.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "One webhook event: what was sent, and each delivery's status, attempts and last result.\n\nReference: https://www.agilis.dating/api-doc"
           }
         },
         {
@@ -1920,11 +1780,6 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "x-api-key",
-                "value": "{{api_key}}",
-                "type": "text"
-              },
               {
                 "key": "Accept",
                 "value": "application/json",
@@ -1950,7 +1805,7 @@
                 }
               ]
             },
-            "description": "Sends an event again now, exactly as first sent (same `id`, so your server can recognise a repeat), to one endpoint or to every endpoint it went to. Events can be resent for 15 days. Endpoints that are turned off are skipped.\n\nReference: https://ads.agilis.dating/api-doc",
+            "description": "Sends an event again now, exactly as first sent (same `id`, so your server can recognise a repeat), to one endpoint or to every endpoint it went to. Events can be resent for 15 days. Endpoints that are turned off are skipped.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"endpoint_id\": \"\"\n}",
