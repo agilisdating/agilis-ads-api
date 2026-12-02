@@ -71,7 +71,7 @@ The amount is fixed (for example 100 GBP) and is added to the person's own Test 
 - MCP: `get_offer` with the `offer_id`, then `list_offers`.
 - REST: `GET /offers/{offer_id}`.
 
-Show the title, the status and the dates. The image link in the response expires: do not save it.
+Show the title, the status and the dates. The Offer's image links are stable addresses on the Agilis image CDN.
 
 ## 6. Delete it
 
