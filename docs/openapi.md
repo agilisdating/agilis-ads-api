@@ -1,6 +1,6 @@
 # OpenAPI description
 
-The API is described in OpenAPI 3.1 at:
+The API is described in OpenAPI 3.2 at:
 
 **https://www.agilis.dating/openapi.json**
 
