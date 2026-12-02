@@ -44,7 +44,7 @@ jobs:
         run: |
           for f in openapi/openapi.json openapi/parts/*.json presented.json; do
             echo "::group::$f"
-            npx --yes @stoplight/spectral-cli@6 lint "$f" --ruleset .spectral.yaml --fail-severity error
+            npx --yes @stoplight/spectral-cli@6.17.1 lint "$f" --ruleset .spectral.yaml --fail-severity error
             echo "::endgroup::"
           done
 
