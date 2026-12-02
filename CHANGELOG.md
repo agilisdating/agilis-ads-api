@@ -4,6 +4,8 @@ Changes to these examples. Changes to the API itself are announced in the [API r
 
 ## Unreleased
 
+- The MCP Registry entry (`mcp/server.json`) is version 1.1.0, matching the MCP server, which added the `add_test_funds` tool.
+- The contract copy in [openapi/](openapi) and the Postman collection are refreshed: they include `POST /balance/test-funds`. The OpenAPI ruleset accepts `add` as an operationId verb (`addTestFunds`).
 - Added: add test funds to your Test balance (`POST /balance/test-funds`, MCP `add_test_funds`). The Agent Skills use it when a Test Offer or Event is refused for a low Test balance (`E3`), and never in Live mode.
 - Agent Skills for AI assistants: try the API in Test mode, create an Offer, publish an Event, read results and handle webhooks: [skills](skills). The Public facts check now checks them too.
 - A check that the public descriptions agree (the API index, the MCP server card, the MCP Registry entry and the seven SDK READMEs): [tools/check_consistency.py](tools/check_consistency.py).

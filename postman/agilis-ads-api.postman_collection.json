@@ -138,7 +138,14 @@
               "path": [
                 "offers"
               ],
-              "query": [],
+              "query": [
+                {
+                  "key": "dry_run",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "Optional. `true` runs every check a real create makes, image moderation included, and gives the same answer, or the same refusal, that the create would. On success it says what the offer would cost and how it would be paid (`price`, `matching_members`, and `balance` and `balance_after`, your own balance before and after, or `card_amount`), marked `dry_run: true`. Nothing is created, stored or charged, and no `Idempotency-Key` is needed."
+                }
+              ],
               "variable": []
             },
             "description": "Creates a new offer for the authenticated advertiser. The request is sent as `multipart/form-data` with the offer image supplied as a binary file stream. The image is checked by automated content moderation before the offer is created: if it fails, nothing is created and nothing is charged.\n\n**Paying by Stripe link** (`payment_method=E`): the offer is created in **Awaiting Payment** and the response carries a `payment_url`. Stripe's `checkout.session.completed` webhook activates it: **Active** if its start has passed, **Scheduled** if not. An organisation registered in the UK pays VAT at 20% on top, as a separate line on the Stripe page. Stripe will not take a card payment below its minimum for the currency (for example £0.30, US$0.50 or €0.50): such an offer is refused with `E1`.\n\n**Paying from balance** (`payment_method=B`): the offer's price is deducted at once, from the balance of the offer's own mode (TEST and LIVE balances are separate). Compare your balance with `estimated_cost` from the price estimate, never `price_estimate`.\n\nThere is no `currency` parameter: every offer is priced and charged in your organisation's billing currency, named in the response.\n\nReference: https://ads.agilis.dating/api-doc",
@@ -289,7 +296,7 @@
                   "key": "payment_method",
                   "value": "E",
                   "type": "text",
-                  "description": "`E` = Stripe payment link by email; `B` = deduct from organisation balance (the balance of the offer's mode: TEST and LIVE balances are separate). For `E`, an organisation registered in the UK is charged VAT at 20% on top, as a separate line on the Stripe payment page. The offer's price and balance stay net of VAT.",
+                  "description": "`E` = Stripe payment link by email; `B` = deduct from your own balance: the balance of the person who owns the API key, in the offer's mode (TEST and LIVE balances are separate). The Organisation balance in the Ad Portal is everyone's balances added together, not a shared wallet. For `E`, an organisation registered in the UK is charged VAT at 20% on top, as a separate line on the Stripe payment page. The offer's price and balance stay net of VAT.",
                   "disabled": false
                 },
                 {
@@ -368,6 +375,87 @@
               "variable": []
             },
             "description": "Returns a **paginated** list of offers created by the authenticated advertiser for the requested environment, newest first. Offers whose image was rejected by content moderation are never created, so they are not returned, and deleted offers are excluded. Page through results with `limit` and `cursor`.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        },
+        {
+          "name": "View an Offer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/offers/:offer_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "offers",
+                ":offer_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "offer_id",
+                  "value": "",
+                  "description": "Path parameter. Example: `45`"
+                }
+              ]
+            },
+            "description": "Returns one offer, with the same fields as an item of `GET /offers`, in your API key's mode. An Org Admin's key can read any offer in the organisation; other keys read their own offers. Read only: offers cannot be edited.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        },
+        {
+          "name": "Delete Offer [write]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/offers/:offer_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "offers",
+                ":offer_id"
+              ],
+              "query": [
+                {
+                  "key": "dry_run",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "Optional. `true` answers with what deleting would do, including the Unused Time `refund` it would credit, marked `dry_run: true`. Nothing is deleted."
+                }
+              ],
+              "variable": [
+                {
+                  "key": "offer_id",
+                  "value": "",
+                  "description": "Path parameter. Example: `45`"
+                }
+              ]
+            },
+            "description": "Deletes an offer belonging to the authenticated account, in your API key's mode (an offer of the other mode is not found).\n\n**Awaiting Payment:** the offer's Stripe payment page is closed first, so it can no longer be paid. If Stripe reports that the payment has just been completed, or the page cannot be closed, nothing is deleted (`E6`, `E7` below).\n\n**Paid offers** (Active, Scheduled or Paused): the offer's Unused Time is credited to your balance in the offer's own mode. Unused Time is the part of the scheduled period in which the offer did not run: the time from the deletion to the scheduled end, plus any time it spent paused. An offer deleted before it starts is credited in full. The credit is net of VAT and goes to your balance, never back to a card.\n\nReference: https://ads.agilis.dating/api-doc"
           }
         },
         {
@@ -477,7 +565,7 @@
                   "key": "interval",
                   "value": "24h",
                   "disabled": false,
-                  "description": "One of `24h`, `7d`, `30d`, `60d`, `90d` or `all`."
+                  "description": "One of `24h`, `7d`, `30d`, `60d`, `90d` or `all`. The period runs back from now: `7d` is the last 7 × 24 hours."
                 }
               ],
               "variable": [
@@ -488,13 +576,13 @@
                 }
               ]
             },
-            "description": "Returns view and click metrics for a specific offer over the requested time interval. The offer must belong to the account that owns the API key and be in the key's mode.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "Returns view and click metrics for a specific offer over the requested time interval: the totals, the same figures for each day, and who responded by age group and gender. The offer must belong to the account that owns the API key and be in the key's mode. These are the figures the Ad Portal's Analytics page shows. Agilis does not know whether a click led to a sale, a booking or a visit.\n\nReference: https://ads.agilis.dating/api-doc"
           }
         },
         {
-          "name": "Delete Offer [write]",
+          "name": "Add Test Funds [write]",
           "request": {
-            "method": "DELETE",
+            "method": "POST",
             "header": [
               {
                 "key": "x-api-key",
@@ -508,24 +596,18 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/offers/:offer_id",
+              "raw": "{{base_url}}/balance/test-funds",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "offers",
-                ":offer_id"
+                "balance",
+                "test-funds"
               ],
               "query": [],
-              "variable": [
-                {
-                  "key": "offer_id",
-                  "value": "",
-                  "description": "Path parameter. Example: `45`"
-                }
-              ]
+              "variable": []
             },
-            "description": "Deletes an offer belonging to the authenticated account, in your API key's mode (an offer of the other mode is not found).\n\n**Awaiting Payment:** the offer's Stripe payment page is closed first, so it can no longer be paid. If Stripe reports that the payment has just been completed, or the page cannot be closed, nothing is deleted (`E6`, `E7` below).\n\n**Paid offers** (Active, Scheduled or Paused): the offer's Unused Time is credited to your balance in the offer's own mode. Unused Time is the part of the scheduled period in which the offer did not run: the time from the deletion to the scheduled end, plus any time it spent paused. An offer deleted before it starts is credited in full. The credit is net of VAT and goes to your balance, never back to a card.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "**TEST keys only.** Adds free test funds to your own TEST balance (the API key owner's) and to your organisation's, so you can create TEST offers and publish TEST events without a card. Nothing is charged, no invoice is raised, and a LIVE balance never changes. There is no request body and no limit on how often you call it.\n\n**A fixed amount in your billing currency**, the same every time and never converted: GBP, EUR, USD and CHF **100**; CAD, AUD and NZD **200**; PLN and AED **500**; DKK, NOK and SEK **1,000**; MXN **2,000**. Any other billing currency: **100**.\n\nA LIVE key is refused with HTTP 403 and nothing changes: LIVE balances are topped up in the Ad Portal. The addition is sent as a `balance.topped_up` webhook event in TEST mode, and is listed on the Ad Portal's API activity page.\n\nReference: https://ads.agilis.dating/api-doc"
           }
         }
       ]
@@ -620,7 +702,7 @@
               "query": [],
               "variable": []
             },
-            "description": "What publishing costs your organisation, your balance, whether LIVE publishing is open, the accepted currencies and the image limits. Useful before a publish, or to show the fee in your own system. `listing_fee` is £10 converted at the day's European Central Bank reference rate into your organisation's billing currency (`currency`); `exchange_rate_per_gbp` is the rate used and `exchange_rate_date` its date (`1` and `null` for GBP). All three are `null` when your billing currency cannot be billed right now (see `E6` on Publish Event). `environment` is your API key's mode (`TEST` or `LIVE`), and `balance` and `organisation_balance` are the balances for that mode: **TEST and LIVE balances are separate**, so a TEST key never shows the LIVE balance.\n\nReference: https://ads.agilis.dating/api-doc"
+            "description": "What publishing costs, your own balance (the API key owner's, which pays for what you publish) and the Organisation total, whether LIVE publishing is open, the accepted currencies and the image limits. Useful before a publish, or to show the fee in your own system. `listing_fee` is £10 converted at the day's European Central Bank reference rate into your organisation's billing currency (`currency`); `exchange_rate_per_gbp` is the rate used and `exchange_rate_date` its date (`1` and `null` for GBP). All three are `null` when your billing currency cannot be billed right now (see `E6` on Publish Event). `environment` is your API key's mode (`TEST` or `LIVE`), and `balance` and `organisation_balance` are the balances for that mode: **TEST and LIVE balances are separate**, so a TEST key never shows the LIVE balance.\n\nReference: https://ads.agilis.dating/api-doc"
           }
         },
         {
@@ -659,46 +741,123 @@
                   "key": "title",
                   "value": "",
                   "type": "text",
-                  "description": "The full field set of `POST /events`, validated exactly as on publish.",
-                  "disabled": true
+                  "description": "Up to 120 characters.",
+                  "disabled": false
                 },
                 {
                   "key": "description",
                   "value": "",
                   "type": "text",
-                  "description": "The full field set of `POST /events`, validated exactly as on publish.",
-                  "disabled": true
+                  "description": "Up to 5,000 characters.",
+                  "disabled": false
                 },
                 {
                   "key": "venue_name",
+                  "value": "Bar Salsa",
+                  "type": "text",
+                  "description": "Example: `Bar Salsa`. Read, with the title and description, to determine the category.",
+                  "disabled": false
+                },
+                {
+                  "key": "address",
                   "value": "",
                   "type": "text",
-                  "description": "The full field set of `POST /events`, validated exactly as on publish.",
+                  "description": "Street address of the venue.",
+                  "disabled": false
+                },
+                {
+                  "key": "city",
+                  "value": "London",
+                  "type": "text",
+                  "description": "Example: `London`",
+                  "disabled": false
+                },
+                {
+                  "key": "country_code",
+                  "value": "GB",
+                  "type": "text",
+                  "description": "ISO 3166-1 alpha-2. Example: `GB` (not UK).",
+                  "disabled": false
+                },
+                {
+                  "key": "location[]",
+                  "value": "",
+                  "type": "text",
+                  "description": "Latitude first, then longitude, of the venue. Example: `51.5133`, `-0.1300`. **Coordinates are required and an address is not a substitute.** Every member sees how far the venue is from them, and that distance orders the list and drives the radius filter. `address` and `city` are shown to members but are never converted to coordinates on our side.",
+                  "disabled": false
+                },
+                {
+                  "key": "starts_at",
+                  "value": "2027-10-16T18:30:00Z",
+                  "type": "text",
+                  "description": "ISO 8601, UTC only. Must be in the future and no more than 5 years ahead. Example: `2027-10-16T18:30:00Z`",
+                  "disabled": false
+                },
+                {
+                  "key": "ends_at",
+                  "value": "",
+                  "type": "text",
+                  "description": "ISO 8601, UTC only. Must be after `starts_at`.",
+                  "disabled": false
+                },
+                {
+                  "key": "url",
+                  "value": "",
+                  "type": "text",
+                  "description": "**Required.** The http(s) address of your own booking page. Members tap through to it to book; Agilis does not sell tickets. An event cannot be published without one.",
+                  "disabled": false
+                },
+                {
+                  "key": "advertised_name",
+                  "value": "",
+                  "type": "text",
+                  "description": "The business name members see as “Listed by …” instead of your trading name. Up to 100 characters; must not start with http://, https:// or www.; no HTML or line breaks. Omit or send empty to show your trading name. You must be authorised by the business you name.",
+                  "disabled": true
+                },
+                {
+                  "key": "price_min",
+                  "value": "0",
+                  "type": "text",
+                  "description": "Ticket price, shown to members. Omit both to show no price (such events sort after priced ones when members sort by price). Send `0` for both to mark the event as free. Send the same value twice for a single price.",
+                  "disabled": true
+                },
+                {
+                  "key": "price_max",
+                  "value": "0",
+                  "type": "text",
+                  "description": "Ticket price, shown to members. Omit both to show no price (such events sort after priced ones when members sort by price). Send `0` for both to mark the event as free. Send the same value twice for a single price.",
+                  "disabled": true
+                },
+                {
+                  "key": "currency",
+                  "value": "",
+                  "type": "text",
+                  "description": "Currency of the ticket price, one of [`GET /event-currencies`](https://www.agilis.dating/api-doc#eventCurrenciesSectionid). Required whenever a price is supplied. It describes the ticket price only and has no effect on what you are charged.",
                   "disabled": true
                 },
                 {
                   "key": "image",
                   "type": "file",
                   "src": [],
-                  "description": "JPG or PNG, detected from the file's content (not its name), up to **10 MB**, at least **1280 × 720** pixels. Members see events at 16:9: the image is scaled to fill a 16:9 frame with its centre kept and the overflow trimmed (a *centred cover crop*), never stretched or letterboxed. Pass `crop[x]`, `crop[y]`, `crop[w]` to choose the area yourself. If the area would be below 1280 × 720 the image is rejected rather than enlarged. Every image is decoded and re-encoded (so only a fresh copy is stored, with EXIF data including GPS removed), and content-moderated. Use `POST /events/preview` to see the result before paying.",
+                  "description": "JPG or PNG, detected from the file's content (not its name), up to **10 MB**, at least **1280 × 720** pixels. Members see events at 16:9: the image is scaled to fill a 16:9 frame with its centre kept and the overflow trimmed (a *centred cover crop*), never stretched or letterboxed. Pass `crop[x]`, `crop[y]`, `crop[w]` to choose the area yourself. If the area would be below 1280 × 720 the image is rejected rather than enlarged. Every image is decoded and re-encoded (so only a fresh copy is stored, with EXIF data including GPS removed), content-moderated, and scanned. Use `POST /events/preview` to see the result before paying.",
                   "disabled": true
                 },
                 {
-                  "key": "crop[x",
+                  "key": "crop[x]",
                   "value": "1",
                   "type": "text",
                   "description": "With `image`: the top-left corner and width, in pixels of the uploaded image, of the 16:9 area to use. The height is derived. Minimum width 1280. Omit for the centred cover crop.",
                   "disabled": true
                 },
                 {
-                  "key": "crop[y",
+                  "key": "crop[y]",
                   "value": "1",
                   "type": "text",
                   "description": "With `image`: the top-left corner and width, in pixels of the uploaded image, of the 16:9 area to use. The height is derived. Minimum width 1280. Omit for the centred cover crop.",
                   "disabled": true
                 },
                 {
-                  "key": "crop[w",
+                  "key": "crop[w]",
                   "value": "1",
                   "type": "text",
                   "description": "With `image`: the top-left corner and width, in pixels of the uploaded image, of the 16:9 area to use. The height is derived. Minimum width 1280. Omit for the centred cover crop.",
@@ -745,7 +904,14 @@
               "path": [
                 "events"
               ],
-              "query": [],
+              "query": [
+                {
+                  "key": "dry_run",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "Optional. `true` runs every check a real publish makes (the fields, LIVE availability, the Terms, the fee, the category, the image and its moderation, your balance and any spending limit) and gives the same answer, or the same refusal, that the publish would. On success it gives `listing_fee`, `amount_to_charge`, `category`, and `balance` and `balance_after` (your own balance before and after), marked `dry_run: true`. Nothing is created, stored or charged, and no `Idempotency-Key` is needed."
+                }
+              ],
               "variable": []
             },
             "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.\n\nReference: https://ads.agilis.dating/api-doc",
@@ -854,7 +1020,7 @@
                   "key": "image",
                   "type": "file",
                   "src": [],
-                  "description": "JPG or PNG, detected from the file's content (not its name), up to **10 MB**, at least **1280 × 720** pixels. Members see events at 16:9: the image is scaled to fill a 16:9 frame with its centre kept and the overflow trimmed (a *centred cover crop*), never stretched or letterboxed. Pass `crop[x]`, `crop[y]`, `crop[w]` to choose the area yourself. If the area would be below 1280 × 720 the image is rejected rather than enlarged. Every image is decoded and re-encoded (so only a fresh copy is stored, with EXIF data including GPS removed), and content-moderated. Use `POST /events/preview` to see the result before paying.",
+                  "description": "JPG or PNG, detected from the file's content (not its name), up to **10 MB**, at least **1280 × 720** pixels. Members see events at 16:9: the image is scaled to fill a 16:9 frame with its centre kept and the overflow trimmed (a *centred cover crop*), never stretched or letterboxed. Pass `crop[x]`, `crop[y]`, `crop[w]` to choose the area yourself. If the area would be below 1280 × 720 the image is rejected rather than enlarged. Every image is decoded and re-encoded (so only a fresh copy is stored, with EXIF data including GPS removed), content-moderated, and scanned. Use `POST /events/preview` to see the result before paying.",
                   "disabled": true
                 },
                 {
@@ -872,21 +1038,21 @@
                   "disabled": true
                 },
                 {
-                  "key": "crop[x",
+                  "key": "crop[x]",
                   "value": "1",
                   "type": "text",
                   "description": "With `image` only: the 16:9 area to use. See Preview Event.",
                   "disabled": true
                 },
                 {
-                  "key": "crop[y",
+                  "key": "crop[y]",
                   "value": "1",
                   "type": "text",
                   "description": "With `image` only: the 16:9 area to use. See Preview Event.",
                   "disabled": true
                 },
                 {
-                  "key": "crop[w",
+                  "key": "crop[w]",
                   "value": "1",
                   "type": "text",
                   "description": "With `image` only: the 16:9 area to use. See Preview Event.",
@@ -1164,21 +1330,21 @@
                   "disabled": true
                 },
                 {
-                  "key": "crop[x",
+                  "key": "crop[x]",
                   "value": "1",
                   "type": "text",
                   "description": "On its own: re-frame the existing image from the stored original, with no re-upload. With `image`: the area of the new picture.",
                   "disabled": true
                 },
                 {
-                  "key": "crop[y",
+                  "key": "crop[y]",
                   "value": "1",
                   "type": "text",
                   "description": "On its own: re-frame the existing image from the stored original, with no re-upload. With `image`: the area of the new picture.",
                   "disabled": true
                 },
                 {
-                  "key": "crop[w",
+                  "key": "crop[w]",
                   "value": "1",
                   "type": "text",
                   "description": "On its own: re-frame the existing image from the stored original, with no re-upload. With `image`: the area of the new picture.",
@@ -1213,7 +1379,14 @@
                 "events",
                 ":event_id"
               ],
-              "query": [],
+              "query": [
+                {
+                  "key": "dry_run",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "Optional. `true` checks that the event can be deleted and answers `dry_run: true` (or `E5` if members have interacted). Nothing changes."
+                }
+              ],
               "variable": [
                 {
                   "key": "event_id",
@@ -1298,7 +1471,14 @@
                 ":event_id",
                 "cancel"
               ],
-              "query": [],
+              "query": [
+                {
+                  "key": "dry_run",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "Optional. `true` checks that the event can be cancelled and answers `dry_run: true`. Nothing changes."
+                }
+              ],
               "variable": [
                 {
                   "key": "event_id",
@@ -1353,6 +1533,433 @@
               ]
             },
             "description": "Returns engagement for one event over the requested interval. Figures are refreshed every few minutes; `as_of` says when, and is `null` until the first member interaction.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "List Webhook Endpoints",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-endpoints",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-endpoints"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Your organisation's webhook endpoints in your key's mode. The signing secret is never returned here: it is shown only when the endpoint is created and when its secret is rolled. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        },
+        {
+          "name": "Create Webhook Endpoint [write]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-endpoints",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-endpoints"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Adds an endpoint that Agilis will send events to. **The response includes `secret`, shown only this once:** store it safely and use it to check the `Agilis-Signature` header of every event. Up to 16 endpoints per mode. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://ads.agilis.dating/api-doc",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"\",\n  \"enabled_events\": [],\n  \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Webhook Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-endpoints/:endpoint_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                ":endpoint_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "endpoint_id",
+                  "value": "",
+                  "description": "The endpoint id. Example: `we_01JD2X4Q7N8P9R0S1T2V3W4X5Y`"
+                }
+              ]
+            },
+            "description": "One endpoint, without its secret. `failing_since` is when deliveries to it started failing (`null` while they succeed); `disabled_by` is `business` when you turned it off, `system` when Agilis turned it off after 3 days of failures, or `agilis` when Agilis support did.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        },
+        {
+          "name": "Update Webhook Endpoint [write]",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-endpoints/:endpoint_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                ":endpoint_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "endpoint_id",
+                  "value": "",
+                  "description": "The endpoint id. Example: `we_01JD2X4Q7N8P9R0S1T2V3W4X5Y`"
+                }
+              ]
+            },
+            "description": "Changes an endpoint. Send only what changes. Turning an endpoint back on (`enabled`) clears its failing state; events that stopped being retried while it was off are not sent again unless you resend them. An endpoint that Agilis support turned off can only be turned back on by Agilis support.\n\nReference: https://ads.agilis.dating/api-doc",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"\",\n  \"enabled_events\": [],\n  \"description\": \"\",\n  \"status\": \"enabled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Webhook Endpoint [write]",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-endpoints/:endpoint_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                ":endpoint_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "endpoint_id",
+                  "value": "",
+                  "description": "The endpoint id. Example: `we_01JD2X4Q7N8P9R0S1T2V3W4X5Y`"
+                }
+              ]
+            },
+            "description": "Deletes an endpoint. Nothing more is sent to it, including retries already scheduled. This cannot be undone.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        },
+        {
+          "name": "Roll Webhook Secret [write]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-endpoints/:endpoint_id/roll-secret",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                ":endpoint_id",
+                "roll-secret"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "endpoint_id",
+                  "value": "",
+                  "description": "The endpoint id. Example: `we_01JD2X4Q7N8P9R0S1T2V3W4X5Y`"
+                }
+              ]
+            },
+            "description": "Replaces an endpoint's signing secret. **The new secret is in the response, shown only this once.** Until `expires_in` passes, every event is signed with both the new and the old secret (two `v1` values in `Agilis-Signature`), so you can update your server without missing any.\n\nReference: https://ads.agilis.dating/api-doc",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expires_in\": \"now\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send Test Webhook [write]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-endpoints/:endpoint_id/test",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-endpoints",
+                ":endpoint_id",
+                "test"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "endpoint_id",
+                  "value": "",
+                  "description": "The endpoint id. Example: `we_01JD2X4Q7N8P9R0S1T2V3W4X5Y`"
+                }
+              ]
+            },
+            "description": "Sends one sample event to the endpoint now, signed like any other, with `\"test\": true` in its body, and answers with the result. `data.object` is your organisation's latest Offer or Event in this mode, or `null` if there is none. A test event is never retried and never counts towards the endpoint failing.\n\nReference: https://ads.agilis.dating/api-doc",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"offer.created\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Webhook Events",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-events",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-events"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "offer.created",
+                  "disabled": true,
+                  "description": "Only events of this type."
+                },
+                {
+                  "key": "delivery_success",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "`false`: only events not yet delivered to every endpoint. `true`: only events delivered everywhere."
+                },
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "disabled": true,
+                  "description": "Page size, 1 to 100. Default 20."
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "The `next_cursor` of the previous page."
+                }
+              ],
+              "variable": []
+            },
+            "description": "Webhook events of the last 30 days in your key's mode, newest first, each with its deliveries to your endpoints. Use it to find events your server missed. Org Admin and Developer API keys only; an Advertiser's key is refused (HTTP 403, `E2`). Endpoints belong to the organisation and to your key's mode: a TEST key sees TEST endpoints only.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        },
+        {
+          "name": "Get Webhook Event",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-events/:webhook_event_id",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-events",
+                ":webhook_event_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "webhook_event_id",
+                  "value": "",
+                  "description": "The webhook event id. Example: `whevt_01JD2Y8B3C4D5E6F7G8H9J0K1M`"
+                }
+              ]
+            },
+            "description": "One webhook event: what was sent, and each delivery's status, attempts and last result.\n\nReference: https://ads.agilis.dating/api-doc"
+          }
+        },
+        {
+          "name": "Resend Webhook Event [write]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-api-key",
+                "value": "{{api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhook-events/:webhook_event_id/resend",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhook-events",
+                ":webhook_event_id",
+                "resend"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "webhook_event_id",
+                  "value": "",
+                  "description": "The webhook event id. Example: `whevt_01JD2Y8B3C4D5E6F7G8H9J0K1M`"
+                }
+              ]
+            },
+            "description": "Sends an event again now, exactly as first sent (same `id`, so your server can recognise a repeat), to one endpoint or to every endpoint it went to. Events can be resent for 15 days. Endpoints that are turned off are skipped.\n\nReference: https://ads.agilis.dating/api-doc",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
