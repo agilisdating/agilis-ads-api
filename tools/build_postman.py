@@ -65,7 +65,7 @@ def build_request(path: str, method: str, op: dict) -> dict:
     op_id = op.get("operationId", "")
     write = method in ("post", "patch", "put", "delete") and op_id != "estimateOfferPrice" and op_id != "previewEvent"
     marks = (" [write]" if write else "") + (" [spends]" if op_id in SPENDS else "")
-    headers = [{"key": "x-api-key", "value": "{{api_key}}", "type": "text"}, {"key": "Accept", "value": "application/json", "type": "text"}]
+    headers = [{"key": "Accept", "value": "application/json", "type": "text"}]  # the key is set once, on the collection
     query, variables = [], []
     for p in op.get("parameters", []):
         value = example_value(p["name"], p.get("schema", {}))
@@ -88,7 +88,7 @@ def build_request(path: str, method: str, op: dict) -> dict:
             "variable": variables,
         },
         "description": (op.get("description") or op.get("summary") or "")
-        + "\n\nReference: https://ads.agilis.dating/api-doc",
+        + "\n\nReference: https://www.agilis.dating/api-doc",
     }
 
     content = (op.get("requestBody") or {}).get("content", {})
@@ -134,10 +134,16 @@ def main():
                 "Generated from https://www.agilis.dating/openapi.json by tools/build_postman.py "
                 f"(OpenAPI {spec.get('info', {}).get('version', '')}).\n\n"
                 "Use the Test environment and a Test key (pk_test_...). [write] requests change data; "
-                "[spends] requests can charge money in Live mode. Reference: https://ads.agilis.dating/api-doc"
+                "[spends] requests can charge money in Live mode. Reference: https://www.agilis.dating/api-doc"
             ),
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },
+        # The API key once for every request (Postman API Key auth, sent as the x-api-key header).
+        "auth": {"type": "apikey", "apikey": [
+            {"key": "key", "value": "x-api-key", "type": "string"},
+            {"key": "value", "value": "{{api_key}}", "type": "string"},
+            {"key": "in", "value": "header", "type": "string"},
+        ]},
         "item": [{"name": name, "item": items} for name, items in folders.items()],
         "variable": [{"key": "base_url", "value": "https://ads.agilis.dating"}],
     }
