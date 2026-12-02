@@ -41,7 +41,7 @@ The script sends a multipart request with the sample image, the location as two 
 ```
 
 - With `payment_method=E` (the default), open `payment_url` and pay with one of [Stripe's test cards](https://docs.stripe.com/testing). The Offer then becomes Active, or Scheduled if it starts later.
-- With `PAYMENT_METHOD=B`, the cost comes from your Test balance, and the Offer is Active or Scheduled at once. If the balance is too low you get `E3`; top up your Test balance in the Ad Portal in Test mode.
+- With `PAYMENT_METHOD=B`, the cost comes from your Test balance, and the Offer is Active or Scheduled at once. If the balance is too low you get `E3`: add free test funds with `POST /balance/test-funds` (nothing is charged), or in the Ad Portal under **Balance** in Test mode, then try again.
 - `E2`: the image was refused by automated moderation. Try another image.
 - `E1` naming a minimum: a card payment below Stripe's minimum. Widen the audience, run the Offer longer, or pay from your balance.
 

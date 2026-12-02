@@ -4,6 +4,7 @@ Changes to these examples. Changes to the API itself are announced in the [API r
 
 ## Unreleased
 
+- Added: add test funds to your Test balance (`POST /balance/test-funds`, MCP `add_test_funds`). The Agent Skills use it when a Test Offer or Event is refused for a low Test balance (`E3`), and never in Live mode.
 - Agent Skills for AI assistants: try the API in Test mode, create an Offer, publish an Event, read results and handle webhooks: [skills](skills). The Public facts check now checks them too.
 - A check that the public descriptions agree (the API index, the MCP server card, the MCP Registry entry and the seven SDK READMEs): [tools/check_consistency.py](tools/check_consistency.py).
 - [mcp/README.md](mcp/README.md) sets out when the MCP server's version gets a patch, minor or major bump.
