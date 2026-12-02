@@ -8,7 +8,7 @@ This repository holds **documentation and examples only**: no application code, 
 
 - **Developer hub:** https://www.agilis.dating/business/developers (the [SDKs](https://www.agilis.dating/business/developers/sdks) and the [MCP server](https://www.agilis.dating/business/developers/mcp))
 - **API reference:** https://ads.agilis.dating/api-doc
-- **OpenAPI 3.1 description:** https://www.agilis.dating/openapi.json (see [docs/openapi.md](docs/openapi.md))
+- **OpenAPI 3.2 description:** https://www.agilis.dating/openapi.json (see [docs/openapi.md](docs/openapi.md))
 - **Advertiser's Guide:** https://www.agilis.dating/business/guide
 - **Base URL:** `https://ads.agilis.dating`
 
