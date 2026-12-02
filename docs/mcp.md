@@ -5,7 +5,7 @@ The Agilis MCP server lets an AI assistant, such as Claude or ChatGPT, manage yo
 - **Address:** `https://ads.agilis.dating/api/mcp` (Streamable HTTP).
 - **Sign-in:** with your Ad Portal account (OAuth), recommended. Or an API key, for a tool that can't sign in.
 - **Mode:** each connection works in one mode, Test or Live, never both. Test changes are never seen by members and never charged. **Live changes are real:** members see them, and creating an Offer or publishing an Event is paid from your own balance, within your organisation's spending limits. Start in Test.
-- **No payments:** no tool takes a card payment or tops up a balance. Top-ups are made in the Ad Portal.
+- **No payments:** no tool takes a card payment or tops up a Live balance. Live top-ups are made in the Ad Portal. In Test mode, `add_test_funds` adds free test funds to your Test balance.
 
 ## 1. Sign in with your Ad Portal account (recommended)
 
@@ -126,6 +126,7 @@ They act in the connection's own mode. With Test, nothing is charged and members
 | `reschedule_event` | Moves an Event to new dates |
 | `cancel_event` | Cancels one of your Events |
 | `delete_event` | Deletes one of your Events |
+| `add_test_funds` | Test mode only: adds free test funds to your own Test balance; nothing is charged |
 
 ## Webhook tools (Org Admins and Developers)
 

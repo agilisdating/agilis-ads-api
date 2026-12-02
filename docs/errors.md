@@ -9,7 +9,7 @@ Most responses carry a `return_code`: `S1`, `S2` and so on for success, `E1`, `E
 **Some refusals are HTTP 200.** For example, `POST /offers` returns HTTP 200 with:
 
 - `E2`: the image failed automated content moderation. Nothing was created. Choose a different image.
-- `E3`: your balance is less than the offer's cost (`payment_method=B` only). Top up and retry.
+- `E3`: your balance is less than the offer's cost (`payment_method=B` only). In Live mode, top up in the Ad Portal and retry. In Test mode, add free test funds with `POST /balance/test-funds` (MCP: `add_test_funds`), then retry.
 
 So check `return_code`, not just the status. The examples in this repository treat any `E…` code as a failure.
 
