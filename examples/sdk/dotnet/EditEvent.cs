@@ -12,7 +12,7 @@ public static class EditEvent
         var result = await client.Events.EditAsync(3104, new EventEditParams
         {
             Title = "Thursday Comedy Club",
-            Url = "https://www.barsalsa.co.uk/comedy",
+            Url = "https://www.example.com/casa-candela/comedy",
             Image = FileUpload.FromPath("/path/to/salsa.jpg"),
         });
         Console.WriteLine(result.Status);

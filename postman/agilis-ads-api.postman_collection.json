@@ -698,9 +698,9 @@
                 },
                 {
                   "key": "venue_name",
-                  "value": "Bar Salsa",
+                  "value": "Casa Candela",
                   "type": "text",
-                  "description": "Example: `Bar Salsa`. Read, with the title and description, to determine the category.",
+                  "description": "Example: `Casa Candela`. Read, with the title and description, to determine the category.",
                   "disabled": false
                 },
                 {
@@ -874,9 +874,9 @@
                 },
                 {
                   "key": "venue_name",
-                  "value": "Bar Salsa",
+                  "value": "Casa Candela",
                   "type": "text",
-                  "description": "Example: `Bar Salsa`. Read, with the title and description, to determine the category.",
+                  "description": "Example: `Casa Candela`. Read, with the title and description, to determine the category.",
                   "disabled": false
                 },
                 {
