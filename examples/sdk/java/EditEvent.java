@@ -11,7 +11,7 @@ public class EditEvent {
         3104,
         EditEventParams.builder()
             .title("Thursday Comedy Club")
-            .url("https://www.barsalsa.co.uk/comedy")
+            .url("https://www.example.com/casa-candela/comedy")
             .image(Path.of("/path/to/salsa.jpg"))
             .build());
     System.out.println(result.getStatus());

@@ -14,7 +14,7 @@ func main() {
 
 	result, err := client.Events.Edit(ctx, 3104, &agilisads.EditEventParams{
 		Title: agilisads.String("Thursday Comedy Club"),
-		URL:   agilisads.String("https://www.barsalsa.co.uk/comedy"),
+		URL:   agilisads.String("https://www.example.com/casa-candela/comedy"),
 		Image: agilisads.FileFromPath("/path/to/salsa.jpg"),
 	})
 	if err != nil {

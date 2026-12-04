@@ -59,7 +59,7 @@
                                     },
                                     "venue_name": {
                                         "type": "string",
-                                        "description": "Example: `Bar Salsa`. Read, with the title and description, to determine the category."
+                                        "description": "Example: `Casa Candela`. Read, with the title and description, to determine the category."
                                     },
                                     "address": {
                                         "type": "string",
@@ -366,7 +366,7 @@
                                     },
                                     "venue_name": {
                                         "type": "string",
-                                        "description": "Example: `Bar Salsa`. Read, with the title and description, to determine the category."
+                                        "description": "Example: `Casa Candela`. Read, with the title and description, to determine the category."
                                     },
                                     "address": {
                                         "type": "string",
@@ -482,7 +482,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "S1: Event published. `amount_charged` and `currency` show what was taken from your balance, in your billing currency (0 for TEST); `category` is the category determined for it. A LIVE event appears in the app within a few minutes.\n\nE2: The image failed content moderation. Nothing was charged. Retry with the same Idempotency-Key and a different image.\n\nE3: Insufficient balance. Nothing was created. Top up in the Ad Portal and retry with the same Idempotency-Key. In TEST mode the message says how to add free test funds instead: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).\n\nE17: LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
+                        "description": "S1: Event published. `amount_charged` and `currency` show what was taken from your balance, in your billing currency (0 for TEST); `category` is the category determined for it. A LIVE event appears in the app within a few minutes.\n\nE2: The image failed content moderation. Nothing was charged. Retry with the same Idempotency-Key and a different image.\n\nE3: Insufficient balance. Nothing was created. LIVE: top up in the Ad Portal. TEST: add free test funds with [POST /balance/test-funds](https://www.agilis.dating/api-doc#testFundsSection) (MCP: `add_test_funds`; no card, nothing charged). Then retry with the same Idempotency-Key. The TEST message says so: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).\n\nE17: LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -599,7 +599,7 @@
                     "S1": "Event published. `amount_charged` and `currency` show what was taken from your balance, in your billing currency (0 for TEST); `category` is the category determined for it. A LIVE event appears in the app within a few minutes.",
                     "E1": "Missing or invalid input: no `url`; no image source, or more than one; a `starts_at` in the past, `ends_at` before `starts_at`, or more than 5 years ahead; bad `country_code`; a price without a `currency`, or a currency not in `GET /event-currencies`; an image that is too large, too small, not a JPEG/PNG, or whose crop area is below 1280 × 720; an invalid, used or expired `preview_token`; a `source_event_id` that is not yours; an `advertised_name` over 100 characters, starting with http://, https:// or www., or containing HTML or a line break. The `message` says which. / `environment` is not your API key's mode. Nothing was created or charged.",
                     "E2": "The image failed content moderation. Nothing was charged. Retry with the same Idempotency-Key and a different image.",
-                    "E3": "Insufficient balance. Nothing was created. Top up in the Ad Portal and retry with the same Idempotency-Key. In TEST mode the message says how to add free test funds instead: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).",
+                    "E3": "Insufficient balance. Nothing was created. LIVE: top up in the Ad Portal. TEST: add free test funds with [POST /balance/test-funds](https://www.agilis.dating/api-doc#testFundsSection) (MCP: `add_test_funds`; no card, nothing charged). Then retry with the same Idempotency-Key. The TEST message says so: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).",
                     "E17": "LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
                     "E6": "Your organisation's billing currency cannot be billed right now. Nothing was created or charged. The message is either `Your organisation's currency (XYZ) is not one Agilis bills in. An Org Admin can choose a supported billing currency in the Ad Portal. You have not been charged. The event has not been created.` or `Prices in XYZ are temporarily unavailable because the exchange rate is out of date. Please try again later. You have not been charged. The event has not been created.`, with your currency code in place of XYZ.",
                     "E7": "LIVE publishing is temporarily unavailable. Nothing was created or charged. Retry later with the same Idempotency-Key.",
@@ -727,15 +727,15 @@
                                                 "category_id": 9,
                                                 "category_name": "Classes & workshops"
                                             },
-                                            "venue_name": "Bar Salsa",
-                                            "address": "96 Charing Cross Road",
+                                            "venue_name": "Casa Candela",
+                                            "address": "14 Marlowe Yard",
                                             "city": "London",
                                             "country_code": "GB",
                                             "latitude": 51.5133,
                                             "longitude": -0.13,
                                             "starts_at": "2027-10-16T18:30:00Z",
                                             "ends_at": "2027-10-16T23:00:00Z",
-                                            "url": "https://www.barsalsa.co.uk/classes/friday",
+                                            "url": "https://www.example.com/casa-candela/classes/friday",
                                             "advertised_name": null,
                                             "price_min": 12,
                                             "price_max": 12,
@@ -858,15 +858,15 @@
                                         "category_id": 9,
                                         "category_name": "Classes & workshops"
                                     },
-                                    "venue_name": "Bar Salsa",
-                                    "address": "96 Charing Cross Road",
+                                    "venue_name": "Casa Candela",
+                                    "address": "14 Marlowe Yard",
                                     "city": "London",
                                     "country_code": "GB",
                                     "latitude": 51.5133,
                                     "longitude": -0.13,
                                     "starts_at": "2027-10-16T18:30:00Z",
                                     "ends_at": "2027-10-16T23:00:00Z",
-                                    "url": "https://www.barsalsa.co.uk/classes/friday",
+                                    "url": "https://www.example.com/casa-candela/classes/friday",
                                     "advertised_name": null,
                                     "price_min": 12,
                                     "price_max": 12,
