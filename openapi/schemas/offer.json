@@ -49,7 +49,7 @@
         },
         "image": {
             "type": "string",
-            "description": "Signed URL of the image. It expires, so do not store it."
+            "description": "Signed URL of the image. It expires, so do not store it. On an offer that has a video (videos are added in the Ad Portal), this is the video's square cover for the apps; the API does not return the video."
         },
         "latitude": {
             "type": "number",

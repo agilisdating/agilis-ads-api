@@ -530,7 +530,7 @@
                 "type": "apiKey",
                 "in": "header",
                 "name": "x-api-key",
-                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces a lost one. One key per mode (TEST or LIVE)."
+                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces it, and the old key can keep working for up to 7 days. A key is View only (changes are refused with HTTP 403, E2) or can view, create and manage. One key per mode (TEST or LIVE)."
             }
         },
         "schemas": {

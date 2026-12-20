@@ -143,12 +143,12 @@
                   "key": "dry_run",
                   "value": "false",
                   "disabled": true,
-                  "description": "Optional. `true` runs every check a real create makes, image moderation included, and gives the same answer, or the same refusal, that the create would. On success it says what the offer would cost and how it would be paid (`price`, `matching_members`, and `balance` and `balance_after`, your own balance before and after, or `card_amount`), marked `dry_run: true`. Nothing is created, stored or charged, and no `Idempotency-Key` is needed."
+                  "description": "Optional. `true` runs every check a real create makes, image moderation included (the image is virus-scanned only by the real create), and gives the same answer, or the same refusal, that the create would. On success it says what the offer would cost and how it would be paid (`price`, `matching_members`, and `balance` and `balance_after`, your own balance before and after, or `vat` and `card_amount`, the price plus any VAT, which is never added in TEST mode), marked `dry_run: true`. Nothing is created, stored or charged, and no `Idempotency-Key` is needed."
                 }
               ],
               "variable": []
             },
-            "description": "Creates a new offer for the authenticated advertiser. The request is sent as `multipart/form-data` with the offer image supplied as a binary file stream. The image is checked by automated content moderation before the offer is created: if it fails, nothing is created and nothing is charged.\n\n**Paying by Stripe link** (`payment_method=E`): the offer is created in **Awaiting Payment** and the response carries a `payment_url`. Stripe's `checkout.session.completed` webhook activates it: **Active** if its start has passed, **Scheduled** if not. An organisation registered in the UK pays VAT at 20% on top, as a separate line on the Stripe page. Stripe will not take a card payment below its minimum for the currency (for example £0.30, US$0.50 or €0.50): such an offer is refused with `E1`.\n\n**Paying from balance** (`payment_method=B`): the offer's price is deducted at once, from the balance of the offer's own mode (TEST and LIVE balances are separate). Compare your balance with `estimated_cost` from the price estimate, never `price_estimate`.\n\nThere is no `currency` parameter: every offer is priced and charged in your organisation's billing currency, named in the response.\n\nReference: https://www.agilis.dating/api-doc",
+            "description": "Creates a new offer for the authenticated advertiser. The request is sent as `multipart/form-data` with the offer image supplied as a binary file stream. The image is checked by automated content moderation before the offer is created: if it fails, nothing is created and nothing is charged. Sending the same request again with the same `Idempotency-Key` returns the original offer instead of creating a duplicate.\n\n**Paying by Stripe link** (`payment_method=E`): the offer is created in **Awaiting Payment** and the response carries a `payment_url`. Stripe's `checkout.session.completed` webhook activates it: **Active** if its start has passed, **Scheduled** if not. An organisation registered in the UK pays VAT at 20% on top, as a separate line on the Stripe page. In TEST mode no VAT is added: a TEST payment is not real money, and its invoice is numbered `TEST-{year}-{n}`. Stripe will not take a card payment below its minimum for the currency (for example £0.30, US$0.50 or €0.50): such an offer is refused with `E1`.\n\n**Paying from balance** (`payment_method=B`): the offer's price is deducted at once, from the balance of the offer's own mode (TEST and LIVE balances are separate). Compare your balance with `estimated_cost` from the price estimate, never `price_estimate`.\n\nThere is no `currency` parameter: every offer is priced and charged in your organisation's billing currency, named in the response.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -226,7 +226,7 @@
                   "key": "image",
                   "type": "file",
                   "src": [],
-                  "description": "JPG, PNG or GIF, maximum 5 MB, sent as a binary file stream. Recommended size: `1080x1080px`",
+                  "description": "JPG or PNG, maximum 5 MB, sent as a binary file stream. Recommended size: `1080x1080px`. Before anything is created or charged, it is scanned for viruses and checked by automated content moderation. The request waits for both, usually a few seconds and at most about 40 seconds, so use a client timeout of at least 60 seconds. An offer can have a video instead, but only from the Ad Portal: the API takes a picture.",
                   "disabled": false
                 },
                 {
@@ -296,7 +296,7 @@
                   "key": "payment_method",
                   "value": "E",
                   "type": "text",
-                  "description": "`E` = Stripe payment link by email; `B` = deduct from your own balance: the balance of the person who owns the API key, in the offer's mode (TEST and LIVE balances are separate). The Organisation balance in the Ad Portal is everyone's balances added together, not a shared wallet. For `E`, an organisation registered in the UK is charged VAT at 20% on top, as a separate line on the Stripe payment page. The offer's price and balance stay net of VAT.",
+                  "description": "`E` = Stripe payment link by email; `B` = deduct from your own balance: the balance of the person who owns the API key, in the offer's mode (TEST and LIVE balances are separate). The Organisation balance in the Ad Portal is everyone's balances added together, not a shared wallet. For `E`, an organisation registered in the UK is charged VAT at 20% on top, as a separate line on the Stripe payment page; no VAT is added in TEST mode. The offer's price and balance stay net of VAT.",
                   "disabled": false
                 },
                 {
@@ -854,7 +854,7 @@
               ],
               "variable": []
             },
-            "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.\n\nReference: https://www.agilis.dating/api-doc",
+            "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Sending the same request again with the same `Idempotency-Key` returns the original event instead of publishing a duplicate. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.\n\nReference: https://www.agilis.dating/api-doc",
             "body": {
               "mode": "formdata",
               "formdata": [

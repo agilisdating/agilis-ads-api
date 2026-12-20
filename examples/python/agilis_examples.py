@@ -147,7 +147,7 @@ def main():
     p.add_argument("--radius", type=int, default=10, help="5 to 30 miles")
     p.add_argument("--hours", type=int, default=24)
     p.add_argument("--url", default="https://www.example.com/offer")
-    p.add_argument("--image", default=str(SAMPLE_IMAGE), help="JPG, PNG or GIF, up to 5 MB")
+    p.add_argument("--image", default=str(SAMPLE_IMAGE), help="JPG or PNG, up to 5 MB")
     p.add_argument("--payment-method", choices=["E", "B"], default="E",
                    help="E: a Stripe test-mode payment link (default); B: your Test balance")
     p.add_argument("--idempotency-key", help="reuse to retry the same offer safely")

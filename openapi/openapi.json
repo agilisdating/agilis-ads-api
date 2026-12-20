@@ -407,7 +407,7 @@
             "post": {
                 "operationId": "createOffer",
                 "summary": "Create Offer",
-                "description": "Creates a new offer for the authenticated advertiser. The request is sent as `multipart/form-data` with the offer image supplied as a binary file stream. The image is checked by automated content moderation before the offer is created: if it fails, nothing is created and nothing is charged.\n\n**Paying by Stripe link** (`payment_method=E`): the offer is created in **Awaiting Payment** and the response carries a `payment_url`. Stripe's `checkout.session.completed` webhook activates it: **Active** if its start has passed, **Scheduled** if not. An organisation registered in the UK pays VAT at 20% on top, as a separate line on the Stripe page. Stripe will not take a card payment below its minimum for the currency (for example £0.30, US$0.50 or €0.50): such an offer is refused with `E1`.\n\n**Paying from balance** (`payment_method=B`): the offer's price is deducted at once, from the balance of the offer's own mode (TEST and LIVE balances are separate). Compare your balance with `estimated_cost` from the price estimate, never `price_estimate`.\n\nThere is no `currency` parameter: every offer is priced and charged in your organisation's billing currency, named in the response.",
+                "description": "Creates a new offer for the authenticated advertiser. The request is sent as `multipart/form-data` with the offer image supplied as a binary file stream. The image is checked by automated content moderation before the offer is created: if it fails, nothing is created and nothing is charged. Sending the same request again with the same `Idempotency-Key` returns the original offer instead of creating a duplicate.\n\n**Paying by Stripe link** (`payment_method=E`): the offer is created in **Awaiting Payment** and the response carries a `payment_url`. Stripe's `checkout.session.completed` webhook activates it: **Active** if its start has passed, **Scheduled** if not. An organisation registered in the UK pays VAT at 20% on top, as a separate line on the Stripe page. In TEST mode no VAT is added: a TEST payment is not real money, and its invoice is numbered `TEST-{year}-{n}`. Stripe will not take a card payment below its minimum for the currency (for example £0.30, US$0.50 or €0.50): such an offer is refused with `E1`.\n\n**Paying from balance** (`payment_method=B`): the offer's price is deducted at once, from the balance of the offer's own mode (TEST and LIVE balances are separate). Compare your balance with `estimated_cost` from the price estimate, never `price_estimate`.\n\nThere is no `currency` parameter: every offer is priced and charged in your organisation's billing currency, named in the response.",
                 "tags": [
                     "Offers"
                 ],
@@ -428,7 +428,7 @@
                         "name": "dry_run",
                         "in": "query",
                         "required": false,
-                        "description": "Optional. `true` runs every check a real create makes, image moderation included, and gives the same answer, or the same refusal, that the create would. On success it says what the offer would cost and how it would be paid (`price`, `matching_members`, and `balance` and `balance_after`, your own balance before and after, or `card_amount`), marked `dry_run: true`. Nothing is created, stored or charged, and no `Idempotency-Key` is needed.",
+                        "description": "Optional. `true` runs every check a real create makes, image moderation included (the image is virus-scanned only by the real create), and gives the same answer, or the same refusal, that the create would. On success it says what the offer would cost and how it would be paid (`price`, `matching_members`, and `balance` and `balance_after`, your own balance before and after, or `vat` and `card_amount`, the price plus any VAT, which is never added in TEST mode), marked `dry_run: true`. Nothing is created, stored or charged, and no `Idempotency-Key` is needed.",
                         "schema": {
                             "type": "boolean"
                         }
@@ -503,7 +503,7 @@
                                     "image": {
                                         "type": "string",
                                         "contentMediaType": "application/octet-stream",
-                                        "description": "JPG, PNG or GIF, maximum 5 MB, sent as a binary file stream. Recommended size: `1080x1080px`"
+                                        "description": "JPG or PNG, maximum 5 MB, sent as a binary file stream. Recommended size: `1080x1080px`. Before anything is created or charged, it is scanned for viruses and checked by automated content moderation. The request waits for both, usually a few seconds and at most about 40 seconds, so use a client timeout of at least 60 seconds. An offer can have a video instead, but only from the Ad Portal: the API takes a picture."
                                     },
                                     "location": {
                                         "type": "array",
@@ -556,7 +556,7 @@
                                             "E",
                                             "B"
                                         ],
-                                        "description": "`E` = Stripe payment link by email; `B` = deduct from your own balance: the balance of the person who owns the API key, in the offer's mode (TEST and LIVE balances are separate). The Organisation balance in the Ad Portal is everyone's balances added together, not a shared wallet. For `E`, an organisation registered in the UK is charged VAT at 20% on top, as a separate line on the Stripe payment page. The offer's price and balance stay net of VAT."
+                                        "description": "`E` = Stripe payment link by email; `B` = deduct from your own balance: the balance of the person who owns the API key, in the offer's mode (TEST and LIVE balances are separate). The Organisation balance in the Ad Portal is everyone's balances added together, not a shared wallet. For `E`, an organisation registered in the UK is charged VAT at 20% on top, as a separate line on the Stripe payment page; no VAT is added in TEST mode. The offer's price and balance stay net of VAT."
                                     },
                                     "environment": {
                                         "type": "string",
@@ -588,7 +588,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "S1: Offer created: payment link issued (`E`), or Active/Scheduled if paid from balance (`B`).\n\nE2: The image failed automated content moderation: nothing created. Choose a different image.\n\nE3: Your balance (the API key owner's, in the offer's mode) is less than the offer's cost (`payment_method=B` only). LIVE: top up in the Ad Portal and retry. TEST: add free test funds with [POST /balance/test-funds](https://www.agilis.dating/api-doc#testFundsSection) (MCP: `add_test_funds`; no card, nothing charged) and retry. LIVE message: \"Your balance is insufficient. Please top up and try again.\" TEST message: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).\n\nE17: LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
+                        "description": "S1: Offer created: payment link issued (`E`), or Active/Scheduled if paid from balance (`B`).\n\nE2: The image was refused by the virus scan or by automated content moderation: nothing created or charged. Message: \"The uploaded image cannot be accepted.\" Send a different image with a new `Idempotency-Key`: a retry with the same key returns this answer again.\n\nE3: Your balance (the API key owner's, in the offer's mode) is less than the offer's cost (`payment_method=B` only). LIVE: top up in the Ad Portal and retry. TEST: add free test funds with [POST /balance/test-funds](https://www.agilis.dating/api-doc#testFundsSection) (MCP: `add_test_funds`; no card, nothing charged) and retry. LIVE message: \"Your balance is insufficient. Please top up and try again.\" TEST message: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).\n\nE17: LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -622,7 +622,7 @@
                         }
                     },
                     "400": {
-                        "description": "E1: One or more inputs are missing or invalid: an invalid datetime, a duration under 60 seconds, a radius outside 5 to 30 miles, an oversized image or wrong file type, an unrecognised `gender` value, an unknown `interests` id, or an `advertised_name` over 100 characters, starting with http://, https:// or www., or containing HTML or a line break.\n\nE1: `start_datetime` is more than 60 seconds before now (UTC): nothing created or charged. Message: \"start_datetime cannot be in the past. Use the current time or later.\"\n\nE1: A card payment (`payment_method=E`) below Stripe's minimum for your currency: nothing created; the message names the minimum.\n\nE1: The `Idempotency-Key` header is missing. Message: \"Idempotency-Key header is required.\"\n\nE4: Offer quota limit exceeded: the user or organisation has reached its maximum number of offers.\n\nE5: No Agilis users match the targeting supplied: nothing created. Widen the radius or broaden the `gender` or `interests` targeting.\n\nE6: Your billing currency cannot be billed right now: nothing created or charged. The message is either `Your organisation's currency (XYZ) is not one Agilis bills in. An Org Admin can choose a supported billing currency in the Ad Portal. You have not been charged.` or `Prices in XYZ are temporarily unavailable because the exchange rate is out of date. Please try again later. You have not been charged.`, with your currency code in place of XYZ.\n\nE10: `push_notification_title` or `push_notification_message` is missing or empty: nothing created or charged. The message names the field, for example \"push_notification_title is required.\"\n\nE11: `push_notification_title` or `push_notification_message` is shorter than 5 characters: nothing created or charged. The message names the field.\n\nE12: `push_notification_title` is over 50 characters, or `push_notification_message` over 150: nothing created or charged. The message names the field and its limit.\n\nE13: The notification text failed automated content moderation: nothing created or charged. The message names the field, for example \"push_notification_message can't be used in a notification. Please change it.\"\n\nE14: `button_preset` is not one of `claim_offer`, `visit_website`, `install_app`, `book_now`, `get_directions` or `custom`: nothing created or charged.\n\nE15: `button_preset` is `custom` and `button_text` is missing, empty, or contains a line break or HTML: nothing created or charged. Message: \"button_text is required when button_preset is custom, as plain text on one line.\"\n\nE16: `button_text` is over 20 characters: nothing created or charged. Message: \"button_text must be 20 characters or fewer.\"",
+                        "description": "E1: One or more inputs are missing or invalid: an invalid datetime, a duration under 60 seconds, a radius outside 5 to 30 miles, an oversized image or wrong file type, an unrecognised `gender` value, an unknown `interests` id, or an `advertised_name` over 100 characters, starting with http://, https:// or www., or containing HTML or a line break.\n\nE1: `start_datetime` is more than 60 seconds before now (UTC): nothing created or charged. Message: \"start_datetime cannot be in the past. Use the current time or later.\"\n\nE1: A card payment (`payment_method=E`) below Stripe's minimum for your currency: nothing created; the message names the minimum.\n\nE1: The `Idempotency-Key` header is missing. Message: \"Idempotency-Key header is required.\"\n\nE1: The image is not a JPG or PNG that can be opened, for example a damaged file or another format renamed: nothing created or charged. Message: \"The image could not be opened. Please use a JPG or PNG file.\" Send a JPG or PNG with a new `Idempotency-Key`.\n\nE4: Offer quota limit exceeded: the user or organisation has reached its maximum number of offers.\n\nE5: No Agilis users match the targeting supplied: nothing created. Widen the radius or broaden the `gender` or `interests` targeting.\n\nE6: Your billing currency cannot be billed right now: nothing created or charged. The message is either `Your organisation's currency (XYZ) is not one Agilis bills in. An Org Admin can choose a supported billing currency in the Ad Portal. You have not been charged.` or `Prices in XYZ are temporarily unavailable because the exchange rate is out of date. Please try again later. You have not been charged.`, with your currency code in place of XYZ.\n\nE10: `push_notification_title` or `push_notification_message` is missing or empty: nothing created or charged. The message names the field, for example \"push_notification_title is required.\"\n\nE11: `push_notification_title` or `push_notification_message` is shorter than 5 characters: nothing created or charged. The message names the field.\n\nE12: `push_notification_title` is over 50 characters, or `push_notification_message` over 150: nothing created or charged. The message names the field and its limit.\n\nE13: The notification text failed automated content moderation: nothing created or charged. The message names the field, for example \"push_notification_message can't be used in a notification. Please change it.\"\n\nE14: `button_preset` is not one of `claim_offer`, `visit_website`, `install_app`, `book_now`, `get_directions` or `custom`: nothing created or charged.\n\nE15: `button_preset` is `custom` and `button_text` is missing, empty, or contains a line break or HTML: nothing created or charged. Message: \"button_text is required when button_preset is custom, as plain text on one line.\"\n\nE16: `button_text` is over 20 characters: nothing created or charged. Message: \"button_text must be 20 characters or fewer.\"",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -642,7 +642,7 @@
                         }
                     },
                     "403": {
-                        "description": "E1: `environment` is not your API key's mode: nothing created or charged. Use a key created in that mode.\n\nE9: Your organisation has not accepted the current Agilis Advertising Terms and Conditions: nothing created or charged. An Org Admin must accept them in the Ad Portal ([adportal.agilis.dating](https://adportal.agilis.dating)); then retry with the same `Idempotency-Key`.",
+                        "description": "E1: `environment` is not your API key's mode: nothing created or charged. Use a key created in that mode.\n\nE9: Your organisation has not accepted the current Agilis Advertising Terms and Conditions: nothing created or charged. An Org Admin must accept them in the Ad Portal ([adportal.agilis.dating](https://adportal.agilis.dating)); then retry with the same `Idempotency-Key`.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -672,7 +672,7 @@
                         }
                     },
                     "429": {
-                        "description": "Rate limit exceeded (60 requests a minute per API key, or repeated invalid keys): wait for the number of seconds in Retry-After.",
+                        "description": "Your organisation has sent the most offer images allowed in 24 hours in this mode: nothing created or charged. `return_code` is `null`. Message: \"Too many images uploaded today. Please try again tomorrow. Nothing was created or charged.\" Retry later with a new `Idempotency-Key`.\n\nRate limit exceeded (60 requests a minute per API key, or repeated invalid keys): wait for the number of seconds in Retry-After.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -691,12 +691,15 @@
                     },
                     "500": {
                         "description": "Internal server error."
+                    },
+                    "503": {
+                        "description": "The image checks could not finish in time: nothing created or charged. `return_code` is `null`. Message: \"The image could not be checked just now. Please try again in a few minutes. Nothing was created or charged.\" Retry in a few minutes; the same `Idempotency-Key` can be used again."
                     }
                 },
                 "x-return-codes": {
                     "S1": "Offer created: payment link issued (`E`), or Active/Scheduled if paid from balance (`B`).",
-                    "E1": "One or more inputs are missing or invalid: an invalid datetime, a duration under 60 seconds, a radius outside 5 to 30 miles, an oversized image or wrong file type, an unrecognised `gender` value, an unknown `interests` id, or an `advertised_name` over 100 characters, starting with http://, https:// or www., or containing HTML or a line break. / `start_datetime` is more than 60 seconds before now (UTC): nothing created or charged. Message: \"start_datetime cannot be in the past. Use the current time or later.\" / A card payment (`payment_method=E`) below Stripe's minimum for your currency: nothing created; the message names the minimum. / The `Idempotency-Key` header is missing. Message: \"Idempotency-Key header is required.\" / `environment` is not your API key's mode: nothing created or charged. Use a key created in that mode.",
-                    "E2": "The image failed automated content moderation: nothing created. Choose a different image.",
+                    "E1": "One or more inputs are missing or invalid: an invalid datetime, a duration under 60 seconds, a radius outside 5 to 30 miles, an oversized image or wrong file type, an unrecognised `gender` value, an unknown `interests` id, or an `advertised_name` over 100 characters, starting with http://, https:// or www., or containing HTML or a line break. / `start_datetime` is more than 60 seconds before now (UTC): nothing created or charged. Message: \"start_datetime cannot be in the past. Use the current time or later.\" / A card payment (`payment_method=E`) below Stripe's minimum for your currency: nothing created; the message names the minimum. / The `Idempotency-Key` header is missing. Message: \"Idempotency-Key header is required.\" / The image is not a JPG or PNG that can be opened, for example a damaged file or another format renamed: nothing created or charged. Message: \"The image could not be opened. Please use a JPG or PNG file.\" Send a JPG or PNG with a new `Idempotency-Key`. / `environment` is not your API key's mode: nothing created or charged. Use a key created in that mode.",
+                    "E2": "The image was refused by the virus scan or by automated content moderation: nothing created or charged. Message: \"The uploaded image cannot be accepted.\" Send a different image with a new `Idempotency-Key`: a retry with the same key returns this answer again. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Your balance (the API key owner's, in the offer's mode) is less than the offer's cost (`payment_method=B` only). LIVE: top up in the Ad Portal and retry. TEST: add free test funds with [POST /balance/test-funds](https://www.agilis.dating/api-doc#testFundsSection) (MCP: `add_test_funds`; no card, nothing charged) and retry. LIVE message: \"Your balance is insufficient. Please top up and try again.\" TEST message: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).",
                     "E4": "Offer quota limit exceeded: the user or organisation has reached its maximum number of offers.",
                     "E5": "No Agilis users match the targeting supplied: nothing created. Widen the radius or broaden the `gender` or `interests` targeting.",
@@ -1094,6 +1097,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "409": {
                         "description": "E6: The payment for this offer has just been completed, so it is no longer awaiting payment. Nothing has been deleted. Retrieve the offer again; if you still delete it, its Unused Time is credited to your balance.",
                         "content": {
@@ -1130,7 +1143,8 @@
                     "S1": "Offer deleted successfully.",
                     "E1": "Invalid input, or \"Offer not found\": the offer does not belong to this account or is in the other mode.",
                     "E6": "The payment for this offer has just been completed, so it is no longer awaiting payment. Nothing has been deleted. Retrieve the offer again; if you still delete it, its Unused Time is credited to your balance.",
-                    "E7": "The payment page could not be closed. Nothing has been deleted. Try again in a few minutes."
+                    "E7": "The payment page could not be closed. Nothing has been deleted. Try again in a few minutes.",
+                    "E2": "The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -1189,6 +1203,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Rate limit exceeded (60 requests a minute per API key, or repeated invalid keys): wait for the number of seconds in Retry-After.",
                         "content": {
@@ -1211,7 +1235,7 @@
                 "x-return-codes": {
                     "S1": "Offer paused successfully.",
                     "E1": "Invalid API key, disabled account, or the offer does not belong to this account or is in the other mode.",
-                    "E2": "Offer has already ended.",
+                    "E2": "Offer has already ended. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Offer is already paused.",
                     "E5": "Offer is awaiting payment."
                 }
@@ -1272,6 +1296,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "Rate limit exceeded (60 requests a minute per API key, or repeated invalid keys): wait for the number of seconds in Retry-After.",
                         "content": {
@@ -1294,7 +1328,7 @@
                 "x-return-codes": {
                     "S2": "Offer resumed successfully.",
                     "E1": "Invalid API key, disabled account, or the offer does not belong to this account or is in the other mode.",
-                    "E2": "Offer has already ended.",
+                    "E2": "Offer has already ended. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E4": "Offer is already running.",
                     "E5": "Offer is awaiting payment."
                 }
@@ -1773,7 +1807,7 @@
                         }
                     },
                     "403": {
-                        "description": "E1: The key is a LIVE key: nothing changes. Message: \"Test funds can only be added with a Test key. Live balances are topped up in the Ad Portal.\"",
+                        "description": "E1: The key is a LIVE key: nothing changes. Message: \"Test funds can only be added with a Test key. Live balances are topped up in the Ad Portal.\"\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1806,7 +1840,8 @@
                 },
                 "x-return-codes": {
                     "S1": "Test funds added to your TEST balance. Nothing was charged.",
-                    "E1": "The key is a LIVE key: nothing changes. Message: \"Test funds can only be added with a Test key. Live balances are topped up in the Ad Portal.\""
+                    "E1": "The key is a LIVE key: nothing changes. Message: \"Test funds can only be added with a Test key. Live balances are topped up in the Ad Portal.\"",
+                    "E2": "The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -2440,7 +2475,7 @@
             "post": {
                 "operationId": "publishEvent",
                 "summary": "Publish Event",
-                "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.",
+                "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Sending the same request again with the same `Idempotency-Key` returns the original event instead of publishing a duplicate. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.",
                 "tags": [
                     "Events"
                 ],
@@ -2667,7 +2702,7 @@
                         }
                     },
                     "403": {
-                        "description": "E7: LIVE publishing is temporarily unavailable. Nothing was created or charged. Retry later with the same Idempotency-Key.\n\nE9: Your organisation has not accepted the current Agilis Advertising Terms and Conditions. Nothing was created or charged. An Org Admin must accept them in the Ad Portal ([adportal.agilis.dating](https://adportal.agilis.dating)); then retry with the same Idempotency-Key. Editing, rescheduling, cancelling and deleting existing events are not affected.\n\nE1: `environment` is not your API key's mode. Nothing was created or charged.",
+                        "description": "E7: LIVE publishing is temporarily unavailable. Nothing was created or charged. Retry later with the same Idempotency-Key.\n\nE9: Your organisation has not accepted the current Agilis Advertising Terms and Conditions. Nothing was created or charged. An Org Admin must accept them in the Ad Portal ([adportal.agilis.dating](https://adportal.agilis.dating)); then retry with the same Idempotency-Key. Editing, rescheduling, cancelling and deleting existing events are not affected.\n\nE1: `environment` is not your API key's mode. Nothing was created or charged.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2718,7 +2753,7 @@
                 "x-return-codes": {
                     "S1": "Event published. `amount_charged` and `currency` show what was taken from your balance, in your billing currency (0 for TEST); `category` is the category determined for it. A LIVE event appears in the app within a few minutes.",
                     "E1": "Missing or invalid input: no `url`; no image source, or more than one; a `starts_at` in the past, `ends_at` before `starts_at`, or more than 5 years ahead; bad `country_code`; a price without a `currency`, or a currency not in `GET /event-currencies`; an image that is too large, too small, not a JPEG/PNG, or whose crop area is below 1280 × 720; an invalid, used or expired `preview_token`; a `source_event_id` that is not yours; an `advertised_name` over 100 characters, starting with http://, https:// or www., or containing HTML or a line break. The `message` says which. / `environment` is not your API key's mode. Nothing was created or charged.",
-                    "E2": "The image failed content moderation. Nothing was charged. Retry with the same Idempotency-Key and a different image.",
+                    "E2": "The image failed content moderation. Nothing was charged. Retry with the same Idempotency-Key and a different image. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Insufficient balance. Nothing was created. LIVE: top up in the Ad Portal. TEST: add free test funds with [POST /balance/test-funds](https://www.agilis.dating/api-doc#testFundsSection) (MCP: `add_test_funds`; no card, nothing charged). Then retry with the same Idempotency-Key. The TEST message says so: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).",
                     "E17": "LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
                     "E6": "Your organisation's billing currency cannot be billed right now. Nothing was created or charged. The message is either `Your organisation's currency (XYZ) is not one Agilis bills in. An Org Admin can choose a supported billing currency in the Ad Portal. You have not been charged. The event has not been created.` or `Prices in XYZ are temporarily unavailable because the exchange rate is out of date. Please try again later. You have not been charged. The event has not been created.`, with your currency code in place of XYZ.",
@@ -3271,6 +3306,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -3303,7 +3348,7 @@
                 "x-return-codes": {
                     "S1": "Event updated. `changed_fields` lists what changed; `category` is the category after the change; `venue_changed` says whether members will be told of a venue change.",
                     "E1": "Invalid input; dates sent (use Reschedule); or nothing to change. / The event was not found on this account (HTTP 404).",
-                    "E2": "A new image failed content moderation (nothing changed), or the event has ended or been cancelled and cannot be edited."
+                    "E2": "A new image failed content moderation (nothing changed), or the event has ended or been cancelled and cannot be edited. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             },
             "delete": {
@@ -3369,6 +3414,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -3401,7 +3456,8 @@
                 "x-return-codes": {
                     "S1": "Event deleted.",
                     "E1": "The event was not found on this account (HTTP 404).",
-                    "E5": "Members have already interacted with this event. Use `POST /events/{event_id}/cancel`."
+                    "E5": "Members have already interacted with this event. Use `POST /events/{event_id}/cancel`.",
+                    "E2": "The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -3516,6 +3572,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -3548,7 +3614,7 @@
                 "x-return-codes": {
                     "S1": "Event rescheduled.",
                     "E1": "Invalid or unchanged dates. / The event was not found on this account (HTTP 404).",
-                    "E2": "The event has already ended or been cancelled and cannot be amended."
+                    "E2": "The event has already ended or been cancelled and cannot be amended. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -3624,6 +3690,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -3656,7 +3732,7 @@
                 "x-return-codes": {
                     "S1": "Event cancelled. The listing fee is not refunded.",
                     "E1": "The event was not found on this account (HTTP 404).",
-                    "E2": "The event has already ended or been cancelled."
+                    "E2": "The event has already ended or been cancelled. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -4130,7 +4206,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4171,7 +4247,7 @@
                 "x-return-codes": {
                     "S1": "Endpoint created. It starts receiving events straight away.",
                     "E1": "Invalid `url`, `enabled_events` or `description`. The `message` says which.",
-                    "E2": "The key is not an Org Admin's or a Developer's.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E4": "Your organisation already has 16 endpoints in this mode. Delete one first."
                 }
             }
@@ -4505,7 +4581,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4556,7 +4632,7 @@
                 "x-return-codes": {
                     "S1": "Endpoint updated.",
                     "E1": "Invalid input. The `message` says which.",
-                    "E2": "The key is not an Org Admin's or a Developer's. / Agilis support turned this endpoint off. Contact help@agilis.dating.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / Agilis support turned this endpoint off. Contact help@agilis.dating. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             },
@@ -4619,7 +4695,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4659,7 +4735,7 @@
                 },
                 "x-return-codes": {
                     "S1": "Endpoint deleted.",
-                    "E2": "The key is not an Org Admin's or a Developer's.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -4810,7 +4886,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4851,7 +4927,7 @@
                 "x-return-codes": {
                     "S1": "Secret replaced.",
                     "E1": "Invalid `expires_in`.",
-                    "E2": "The key is not an Org Admin's or a Developer's.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -5006,7 +5082,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5057,7 +5133,7 @@
                 "x-return-codes": {
                     "S1": "Sent. `delivery.status` is `succeeded` when your server answered 2xx within 10 seconds, otherwise `failed` with `last_http_status` or `last_error`.",
                     "E1": "Invalid `type`.",
-                    "E2": "The key is not an Org Admin's or a Developer's. / The endpoint is turned off.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The endpoint is turned off. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -5685,7 +5761,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5735,7 +5811,7 @@
                 },
                 "x-return-codes": {
                     "S1": "Sent. `deliveries` has each result.",
-                    "E2": "The key is not an Org Admin's or a Developer's. / The event is more than 15 days old, is still being sent for the first time, or went to no endpoint (give `endpoint_id`).",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The event is more than 15 days old, is still being sent for the first time, or went to no endpoint (give `endpoint_id`). / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -9450,7 +9526,7 @@
                 "type": "apiKey",
                 "in": "header",
                 "name": "x-api-key",
-                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces a lost one. One key per mode (TEST or LIVE)."
+                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces it, and the old key can keep working for up to 7 days. A key is View only (changes are refused with HTTP 403, E2) or can view, create and manage. One key per mode (TEST or LIVE)."
             }
         },
         "schemas": {
@@ -9502,7 +9578,7 @@
                     },
                     "image": {
                         "type": "string",
-                        "description": "Signed URL of the image. It expires, so do not store it."
+                        "description": "Signed URL of the image. It expires, so do not store it. On an offer that has a video (videos are added in the Ad Portal), this is the video's square cover for the apps; the API does not return the video."
                     },
                     "latitude": {
                         "type": "number",
