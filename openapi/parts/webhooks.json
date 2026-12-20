@@ -344,7 +344,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -385,7 +385,7 @@
                 "x-return-codes": {
                     "S1": "Endpoint created. It starts receiving events straight away.",
                     "E1": "Invalid `url`, `enabled_events` or `description`. The `message` says which.",
-                    "E2": "The key is not an Org Admin's or a Developer's.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E4": "Your organisation already has 16 endpoints in this mode. Delete one first."
                 }
             }
@@ -719,7 +719,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -770,7 +770,7 @@
                 "x-return-codes": {
                     "S1": "Endpoint updated.",
                     "E1": "Invalid input. The `message` says which.",
-                    "E2": "The key is not an Org Admin's or a Developer's. / Agilis support turned this endpoint off. Contact help@agilis.dating.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / Agilis support turned this endpoint off. Contact help@agilis.dating. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             },
@@ -833,7 +833,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -873,7 +873,7 @@
                 },
                 "x-return-codes": {
                     "S1": "Endpoint deleted.",
-                    "E2": "The key is not an Org Admin's or a Developer's.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -1024,7 +1024,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1065,7 +1065,7 @@
                 "x-return-codes": {
                     "S1": "Secret replaced.",
                     "E1": "Invalid `expires_in`.",
-                    "E2": "The key is not an Org Admin's or a Developer's.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -1220,7 +1220,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1271,7 +1271,7 @@
                 "x-return-codes": {
                     "S1": "Sent. `delivery.status` is `succeeded` when your server answered 2xx within 10 seconds, otherwise `failed` with `last_http_status` or `last_error`.",
                     "E1": "Invalid `type`.",
-                    "E2": "The key is not an Org Admin's or a Developer's. / The endpoint is turned off.",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The endpoint is turned off. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -1899,7 +1899,7 @@
                         }
                     },
                     "403": {
-                        "description": "E2: The key is not an Org Admin's or a Developer's.",
+                        "description": "E2: The key is not an Org Admin's or a Developer's.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1949,7 +1949,7 @@
                 },
                 "x-return-codes": {
                     "S1": "Sent. `deliveries` has each result.",
-                    "E2": "The key is not an Org Admin's or a Developer's. / The event is more than 15 days old, is still being sent for the first time, or went to no endpoint (give `endpoint_id`).",
+                    "E2": "The key is not an Org Admin's or a Developer's. / The event is more than 15 days old, is still being sent for the first time, or went to no endpoint (give `endpoint_id`). / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Not found in this organisation and mode (HTTP 404)."
                 }
             }
@@ -5664,7 +5664,7 @@
                 "type": "apiKey",
                 "in": "header",
                 "name": "x-api-key",
-                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces a lost one. One key per mode (TEST or LIVE)."
+                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces it, and the old key can keep working for up to 7 days. A key is View only (changes are refused with HTTP 403, E2) or can view, create and manage. One key per mode (TEST or LIVE)."
             }
         },
         "schemas": {
@@ -5716,7 +5716,7 @@
                     },
                     "image": {
                         "type": "string",
-                        "description": "Signed URL of the image. It expires, so do not store it."
+                        "description": "Signed URL of the image. It expires, so do not store it. On an offer that has a video (videos are added in the Ad Portal), this is the video's square cover for the apps; the API does not return the video."
                     },
                     "latitude": {
                         "type": "number",

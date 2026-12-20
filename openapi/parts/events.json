@@ -320,7 +320,7 @@
             "post": {
                 "operationId": "publishEvent",
                 "summary": "Publish Event",
-                "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.",
+                "description": "Publishes one dated event. Sent as `multipart/form-data`. Publishing costs one flat price, deducted from your balance: **£10, converted into your organisation's billing currency at the day's European Central Bank reference rate**. The charge and the event are created together: if your balance is too low, nothing is created and nothing is charged. Sending the same request again with the same `Idempotency-Key` returns the original event instead of publishing a duplicate. Listings are **non-refundable** once published, including if you later cancel. A recurring class is one event per date. **There is no `category_id`:** the category is determined from your title, description and venue name and returned in the response — preview it first if you want to see it before paying.",
                 "tags": [
                     "Events"
                 ],
@@ -547,7 +547,7 @@
                         }
                     },
                     "403": {
-                        "description": "E7: LIVE publishing is temporarily unavailable. Nothing was created or charged. Retry later with the same Idempotency-Key.\n\nE9: Your organisation has not accepted the current Agilis Advertising Terms and Conditions. Nothing was created or charged. An Org Admin must accept them in the Ad Portal ([adportal.agilis.dating](https://adportal.agilis.dating)); then retry with the same Idempotency-Key. Editing, rescheduling, cancelling and deleting existing events are not affected.\n\nE1: `environment` is not your API key's mode. Nothing was created or charged.",
+                        "description": "E7: LIVE publishing is temporarily unavailable. Nothing was created or charged. Retry later with the same Idempotency-Key.\n\nE9: Your organisation has not accepted the current Agilis Advertising Terms and Conditions. Nothing was created or charged. An Org Admin must accept them in the Ad Portal ([adportal.agilis.dating](https://adportal.agilis.dating)); then retry with the same Idempotency-Key. Editing, rescheduling, cancelling and deleting existing events are not affected.\n\nE1: `environment` is not your API key's mode. Nothing was created or charged.\n\nE2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -598,7 +598,7 @@
                 "x-return-codes": {
                     "S1": "Event published. `amount_charged` and `currency` show what was taken from your balance, in your billing currency (0 for TEST); `category` is the category determined for it. A LIVE event appears in the app within a few minutes.",
                     "E1": "Missing or invalid input: no `url`; no image source, or more than one; a `starts_at` in the past, `ends_at` before `starts_at`, or more than 5 years ahead; bad `country_code`; a price without a `currency`, or a currency not in `GET /event-currencies`; an image that is too large, too small, not a JPEG/PNG, or whose crop area is below 1280 × 720; an invalid, used or expired `preview_token`; a `source_event_id` that is not yours; an `advertised_name` over 100 characters, starting with http://, https:// or www., or containing HTML or a line break. The `message` says which. / `environment` is not your API key's mode. Nothing was created or charged.",
-                    "E2": "The image failed content moderation. Nothing was charged. Retry with the same Idempotency-Key and a different image.",
+                    "E2": "The image failed content moderation. Nothing was charged. Retry with the same Idempotency-Key and a different image. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
                     "E3": "Insufficient balance. Nothing was created. LIVE: top up in the Ad Portal. TEST: add free test funds with [POST /balance/test-funds](https://www.agilis.dating/api-doc#testFundsSection) (MCP: `add_test_funds`; no card, nothing charged). Then retry with the same Idempotency-Key. The TEST message says so: \"Your Test balance is insufficient. Add free test funds with POST /balance/test-funds (MCP: add_test_funds) or in the Ad Portal under Balance, then try again.\" (see [Add Test Funds](https://www.agilis.dating/api-doc#testFundsSection)).",
                     "E17": "LIVE only: this would go over one of your organisation's spending limits (for one listing, a day or a month, the organisation's or the API key owner's own). Nothing was created or charged. `limit` gives `applies_to` (`organisation` or `person`), `period` (`listing`, `day` or `month`), `amount`, `spent`, `price`, `currency`, `resets_at` (UTC, `null` for one listing) and `time_zone`. An Org Admin sets limits in the Ad Portal under Settings. A dry run returns the same.",
                     "E6": "Your organisation's billing currency cannot be billed right now. Nothing was created or charged. The message is either `Your organisation's currency (XYZ) is not one Agilis bills in. An Org Admin can choose a supported billing currency in the Ad Portal. You have not been charged. The event has not been created.` or `Prices in XYZ are temporarily unavailable because the exchange rate is out of date. Please try again later. You have not been charged. The event has not been created.`, with your currency code in place of XYZ.",
@@ -1151,6 +1151,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -1183,7 +1193,7 @@
                 "x-return-codes": {
                     "S1": "Event updated. `changed_fields` lists what changed; `category` is the category after the change; `venue_changed` says whether members will be told of a venue change.",
                     "E1": "Invalid input; dates sent (use Reschedule); or nothing to change. / The event was not found on this account (HTTP 404).",
-                    "E2": "A new image failed content moderation (nothing changed), or the event has ended or been cancelled and cannot be edited."
+                    "E2": "A new image failed content moderation (nothing changed), or the event has ended or been cancelled and cannot be edited. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             },
             "delete": {
@@ -1249,6 +1259,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -1281,7 +1301,8 @@
                 "x-return-codes": {
                     "S1": "Event deleted.",
                     "E1": "The event was not found on this account (HTTP 404).",
-                    "E5": "Members have already interacted with this event. Use `POST /events/{event_id}/cancel`."
+                    "E5": "Members have already interacted with this event. Use `POST /events/{event_id}/cancel`.",
+                    "E2": "The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -1396,6 +1417,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -1428,7 +1459,7 @@
                 "x-return-codes": {
                     "S1": "Event rescheduled.",
                     "E1": "Invalid or unchanged dates. / The event was not found on this account (HTTP 404).",
-                    "E2": "The event has already ended or been cancelled and cannot be amended."
+                    "E2": "The event has already ended or been cancelled and cannot be amended. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -1504,6 +1535,16 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "E2: The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnCode"
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "E1: The event was not found on this account (HTTP 404).",
                         "content": {
@@ -1536,7 +1577,7 @@
                 "x-return-codes": {
                     "S1": "Event cancelled. The listing fee is not refunded.",
                     "E1": "The event was not found on this account (HTTP 404).",
-                    "E2": "The event has already ended or been cancelled."
+                    "E2": "The event has already ended or been cancelled. / The key is View only, so it can't make changes: nothing was changed or charged. Use a key that can view, create and manage."
                 }
             }
         },
@@ -1702,7 +1743,7 @@
                 "type": "apiKey",
                 "in": "header",
                 "name": "x-api-key",
-                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces a lost one. One key per mode (TEST or LIVE)."
+                "description": "Created in the Ad Portal under Manage API Keys. Shown once; Roll key replaces it, and the old key can keep working for up to 7 days. A key is View only (changes are refused with HTTP 403, E2) or can view, create and manage. One key per mode (TEST or LIVE)."
             }
         },
         "schemas": {

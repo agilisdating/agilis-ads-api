@@ -31,7 +31,7 @@ Ask for, or agree with the person:
 - a title (up to 40 characters) and a description (up to 500);
 - a notification title (5 to 50 characters) and message (5 to 150) for members who chose offer notifications;
 - the link the button opens, and optionally the button (`claim_offer`, `visit_website`, `install_app`, `book_now`, `get_directions` or `custom` with your own text);
-- an image: for MCP a public https address (`image_url`); for the REST API or an SDK a JPG, PNG or GIF file up to 5 MB (1080 x 1080 is best);
+- an image: for MCP a public https address (`image_url`); for the REST API or an SDK a JPG or PNG file up to 5 MB (1080 x 1080 is best). The image is checked before anything is created, which can take up to about 40 seconds. Videos can be added in the Ad Portal only;
 - where (latitude and longitude) and how wide (5 to 30 miles), and optionally gender and interests (MCP `list_interests`, REST `GET /interests`);
 - when it starts (now or later) and ends, in UTC.
 
