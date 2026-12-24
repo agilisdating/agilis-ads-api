@@ -4,6 +4,7 @@ Changes to these examples. Changes to the API itself are announced in the [API r
 
 ## Unreleased
 
+- The MCP Registry entry (`mcp/server.json`) is version 1.2.0, matching the MCP server: `list_offers` returns up to 20 Offers when no limit is given, and some tool descriptions are reworded.
 - The MCP Registry entry (`mcp/server.json`) is version 1.1.0, matching the MCP server, which added the `add_test_funds` tool.
 - The contract copy in [openapi/](openapi) and the Postman collection are refreshed: they include `POST /balance/test-funds`. The OpenAPI ruleset accepts `add` as an operationId verb (`addTestFunds`).
 - Added: add test funds to your Test balance (`POST /balance/test-funds`, MCP `add_test_funds`). The Agent Skills use it when a Test Offer or Event is refused for a low Test balance (`E3`), and never in Live mode.
