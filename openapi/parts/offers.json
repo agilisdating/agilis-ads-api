@@ -587,7 +587,7 @@
                         "name": "limit",
                         "in": "query",
                         "required": false,
-                        "description": "Page size. Default `20`, maximum `100`.",
+                        "description": "Page size. Default `3`, maximum `100`.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -2046,7 +2046,7 @@
                 "properties": {
                     "limit": {
                         "type": "integer",
-                        "description": "The page size asked for (default 20, at most 100)."
+                        "description": "The page size used, at most 100. Without a limit it is the endpoint's default: 3 for GET /offers, 20 for the other lists."
                     },
                     "count": {
                         "type": "integer",
